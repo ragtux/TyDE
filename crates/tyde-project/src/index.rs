@@ -80,6 +80,9 @@ pub struct Component {
     pub doc: String,
     /// The parameters in declaration order.
     pub params: Vec<Param>,
+    /// The theme tokens its definition reads, as written after `tokens.` (see
+    /// [`crate::value::token_reads`]); [`crate::ProjectIndex::tokens_read`] resolves them.
+    pub reads: Vec<String>,
 }
 
 impl Component {
@@ -139,10 +142,12 @@ pub fn index_components(file: &Path, text: &str) -> Vec<Component> {
             .find(|c| c.kind() == SyntaxKind::Params)
             .map(|params| read_params(&params, text, &hints))
             .unwrap_or_default();
+        let range = start..child.range().end;
         out.push(Component {
             name,
             file: file.to_path_buf(),
-            range: start..child.range().end,
+            reads: crate::value::token_reads(&text[range.clone()]),
+            range,
             doc,
             params,
         });

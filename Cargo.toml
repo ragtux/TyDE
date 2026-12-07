@@ -7,6 +7,8 @@ members = [
     "crates/tyde-probe",
     "crates/tyde-project",
     "crates/tyde-highlight",
+    "crates/tyde-text",
+    "crates/tyde-engine",
     "crates/ztracing",
 ]
 
@@ -22,10 +24,16 @@ tyde-world = { path = "crates/tyde-world" }
 tyde-flow = { path = "crates/tyde-flow" }
 tyde-project = { path = "crates/tyde-project" }
 tyde-highlight = { path = "crates/tyde-highlight" }
+tyde-text = { path = "crates/tyde-text" }
+tyde-engine = { path = "crates/tyde-engine" }
 
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+# The app's channels from engine threads to the UI (gpui itself depends on futures 0.3).
+futures = "0.3"
+# The pixel container gpui's `RenderImage` is built from; the version gpui uses.
+image = { version = "0.25", default-features = false }
 
 # Every Typst crate moves together: one version across the workspace, bumped in one commit.
 typst = "0.15.1"
@@ -36,6 +44,7 @@ typst-render = "0.15.1"
 typst-kit = "0.15.1"
 typst-layout = "0.15.1"
 typst-eval = "0.15.1"
+typst-pdf = "0.15.1"
 
 # gpui is pinned to the same Zed commit as weep and scoria (see their Cargo.toml for why);
 # bump all three together. Cargo.lock must keep libc at 0.2.189 while this rev is in use

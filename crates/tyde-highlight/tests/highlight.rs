@@ -169,14 +169,22 @@ fn lines_agree_with_full_highlight() {
     for (_, text) in fixtures() {
         let source = Source::detached(text.clone());
         let full = highlight_node(source.root());
-        let n = source.lines().len_lines();
+        // Lines end at `\n` only, as the editor's buffer counts them.
+        let mut ranges = Vec::new();
+        let mut at = 0;
+        for (i, _) in text.match_indices('\n') {
+            ranges.push(at..i + 1);
+            at = i + 1;
+        }
+        ranges.push(at..text.len());
+        let n = ranges.len();
         let mut ls = LineSpans::new();
         for start in 0..n {
             for len in [1, 3, n] {
                 ls.fill(&source, start..start + len);
                 check_invariants_split(&text, ls.spans());
                 for (line, spans) in ls.iter() {
-                    let lr = source.lines().line_to_range(line).unwrap();
+                    let lr = ranges[line].clone();
                     let expected: Vec<Span> = full
                         .iter()
                         .filter(|s| s.range.start < lr.end && s.range.end > lr.start)

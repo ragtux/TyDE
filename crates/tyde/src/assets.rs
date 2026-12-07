@@ -12,7 +12,8 @@ use std::borrow::Cow;
 pub const UI_FONT: &str = "Inter";
 /// Source text, and code shown in the interface.
 pub const MONO_FONT: &str = "JetBrains Mono";
-/// Sample page text until the page is typeset by Typst with the document's own fonts.
+/// The serif of the interface (the toolbar's mark); pages are typeset by Typst in the
+/// document's own fonts.
 pub const SERIF_FONT: &str = "Source Serif 4";
 
 macro_rules! font {

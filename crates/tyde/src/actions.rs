@@ -18,7 +18,15 @@ actions!(
         ShowComponentsTab,
         ShowFilesTab,
         GoToAnything,
+        Save,
         ExportPdf,
+        /// Undo and redo in the open file when no editor has the keyboard (Flow with no block
+        /// open, Page): an editor's own Ctrl+Z, bound deeper, comes first.
+        UndoInFile,
+        RedoInFile,
+        /// Look for files changed on disk by other programs (done on window activation; no
+        /// key, but scripts can send it).
+        CheckDisk,
     ]
 );
 
@@ -39,6 +47,10 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-shift-c", ShowComponentsTab, shell),
         KeyBinding::new("ctrl-shift-e", ShowFilesTab, shell),
         KeyBinding::new("ctrl-p", GoToAnything, shell),
+        KeyBinding::new("ctrl-s", Save, shell),
         KeyBinding::new("ctrl-e", ExportPdf, shell),
+        KeyBinding::new("ctrl-z", UndoInFile, shell),
+        KeyBinding::new("ctrl-shift-z", RedoInFile, shell),
+        KeyBinding::new("ctrl-y", RedoInFile, shell),
     ]);
 }

@@ -1,11 +1,13 @@
-//! What a window has open: the folder, the file, and the folder's listing. No gpui here.
-//!
-//! This is the shell's stand-in for the real model. `tyde-project` will say whether the
-//! folder is a TyDE project and `tyde-world` will own the file's text; until then the
-//! shell reads the disk itself, once, when a file is opened.
+//! The app's gpui-free corner: what the command line names, the folder's listing, and the
+//! small decisions the model in `crate::model` makes that are worth a test of their own
+//! (which file compiles, how a compile result reads in the status bar, which buffer
+//! revision a compiled document saw). No gpui here.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+use tyde_engine::{Level, Snapshot, View, Views};
+use tyde_project::Project;
 
 /// The three ways to look at a document (`CLAUDE.md`, "Three modes").
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,6 +33,23 @@ impl Mode {
             Mode::Source => Mode::Flow,
             Mode::Flow => Mode::Page,
             Mode::Page => Mode::Source,
+        }
+    }
+
+    /// The compilation this mode shows, and whose result the status bar reports. Source
+    /// shows none of its own but reports the real pages, so its diagnostics stay live.
+    pub fn view(self) -> View {
+        match self {
+            Mode::Source | Mode::Page => View::Page,
+            Mode::Flow => View::Flow,
+        }
+    }
+
+    /// What the engine should compile while this mode is on screen.
+    pub fn views(self) -> Views {
+        match self.view() {
+            View::Page => Views::PAGE,
+            View::Flow => Views::FLOW,
         }
     }
 }
@@ -64,17 +83,20 @@ pub struct Opened {
 }
 
 /// A folder opens with its `main.typ`, else its first `.typ` file by name; a file opens
-/// in its own folder. A path that does not exist is taken as a folder and shows empty.
+/// in its TyDE project's folder when it is in one (a chapter opened by name shows the whole
+/// project around it), else in its own folder. A path that does not exist is taken as a
+/// folder and shows empty.
 pub fn resolve(arg: Option<&Path>) -> Opened {
     let path = arg
         .map(Path::to_path_buf)
         .unwrap_or_else(|| PathBuf::from("."));
     let path = std::fs::canonicalize(&path).unwrap_or(path);
     if path.is_file() {
-        let root = path
-            .parent()
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| PathBuf::from("/"));
+        // The project's folder, or (no manifest above) the file's own.
+        let root = match Project::discover(&path) {
+            tyde_project::Discovery::Project(project) => project.root,
+            tyde_project::Discovery::Plain { folder, .. } => folder,
+        };
         return Opened {
             root,
             file: Some(path),
@@ -99,32 +121,6 @@ pub fn resolve(arg: Option<&Path>) -> Opened {
 
 pub fn is_typst(path: &Path) -> bool {
     path.extension().is_some_and(|e| e == "typ")
-}
-
-/// A file as the shell holds it: read once, never written.
-pub struct Document {
-    pub path: PathBuf,
-    pub lines: Vec<String>,
-    pub words: usize,
-}
-
-impl Document {
-    pub fn load(path: &Path) -> std::io::Result<Document> {
-        let bytes = std::fs::read(path)?;
-        Ok(Document::from_text(path, &String::from_utf8_lossy(&bytes)))
-    }
-
-    pub fn from_text(path: &Path, text: &str) -> Document {
-        Document {
-            path: path.to_path_buf(),
-            lines: text.lines().map(str::to_string).collect(),
-            words: count_words(text),
-        }
-    }
-
-    pub fn file_name(&self) -> String {
-        name_of(&self.path)
-    }
 }
 
 /// Words of the source text: runs of non-space characters holding a letter or a digit,
@@ -153,6 +149,168 @@ pub fn name_of(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| path.to_string_lossy().into_owned())
+}
+
+/// What the engine compiles: inside a TyDE project the project's main file, with the file
+/// being edited as the focus (the file Flow cuts into blocks); outside one the open file
+/// itself, within the folder that was opened so it can reach its neighbours.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CompileTarget {
+    pub root: PathBuf,
+    pub main: PathBuf,
+    pub focus: PathBuf,
+}
+
+impl CompileTarget {
+    pub fn new(project: Option<&Project>, folder: &Path, file: &Path) -> CompileTarget {
+        if let Some(project) = project {
+            if file.starts_with(&project.root) {
+                return CompileTarget {
+                    root: project.root.clone(),
+                    main: project.main_path(),
+                    focus: file.to_path_buf(),
+                };
+            }
+        }
+        let root = if file.starts_with(folder) {
+            folder.to_path_buf()
+        } else {
+            file.parent().unwrap_or(folder).to_path_buf()
+        };
+        CompileTarget {
+            root,
+            main: file.to_path_buf(),
+            focus: file.to_path_buf(),
+        }
+    }
+
+    /// Whether an engine compiling `self` can take `other` by changing its focus alone.
+    pub fn same_compilation(&self, other: &CompileTarget) -> bool {
+        self.root == other.root && self.main == other.main
+    }
+
+    /// Where Export PDF writes: beside the main file, under its name.
+    pub fn pdf_path(&self) -> PathBuf {
+        self.main.with_extension("pdf")
+    }
+}
+
+/// Whether saving `path` changes what the project index reads: the theme or a component.
+pub fn is_index_file(project: &Project, path: &Path) -> bool {
+    path == project.theme_path()
+        || (path.starts_with(project.components_dir()) && is_typst(path))
+        || path == project.manifest_path()
+}
+
+/// The compile state as the status bar words it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CompileStatus {
+    /// No engine (nothing open, or it could not start).
+    Idle,
+    /// A compilation is under way or waiting.
+    Compiling,
+    Compiled {
+        millis: u64,
+    },
+    Problems {
+        errors: usize,
+        warnings: usize,
+    },
+}
+
+impl CompileStatus {
+    /// From the view's latest snapshot and whether the engine has work in hand.
+    pub fn of(snapshot: Option<&Snapshot>, busy: bool) -> CompileStatus {
+        if busy {
+            return CompileStatus::Compiling;
+        }
+        let Some(snapshot) = snapshot else {
+            return CompileStatus::Idle;
+        };
+        let count = |level| {
+            snapshot
+                .diagnostics
+                .iter()
+                .filter(|d| d.level == level)
+                .count()
+        };
+        let (errors, warnings) = (count(Level::Error), count(Level::Warning));
+        if errors + warnings > 0 {
+            CompileStatus::Problems { errors, warnings }
+        } else {
+            CompileStatus::Compiled {
+                millis: duration_millis(snapshot.duration),
+            }
+        }
+    }
+
+    pub fn label(&self) -> String {
+        match self {
+            CompileStatus::Idle => "Not compiled".into(),
+            CompileStatus::Compiling => "Compiling…".into(),
+            CompileStatus::Compiled { millis } => format!("Compiled in {millis} ms"),
+            CompileStatus::Problems { errors, warnings } => match (errors, warnings) {
+                (0, w) => plural(*w, "warning"),
+                (e, 0) => plural(*e, "error"),
+                (e, w) => format!("{}, {}", plural(*e, "error"), plural(*w, "warning")),
+            },
+        }
+    }
+}
+
+fn duration_millis(d: Duration) -> u64 {
+    // Rounded up, so a fast compilation reads 1 ms rather than 0.
+    d.as_micros().div_ceil(1000) as u64
+}
+
+/// `1 error`, `3 warnings`, `4,212 words`.
+pub fn plural(n: usize, what: &str) -> String {
+    format!("{} {what}{}", grouped(n), if n == 1 { "" } else { "s" })
+}
+
+/// Which text of each file the engine was sent, by engine revision.
+///
+/// The engine numbers its inputs with one counter for the whole compilation, while every
+/// buffer counts its own edits. A compiled document carries the engine's number; a view
+/// that wants to move the document's source ranges onto the live text needs the buffer
+/// revision of its file at that number, to replay `Buffer::edits_since` from there. This
+/// log answers that.
+#[derive(Debug, Default)]
+pub struct RevisionLog {
+    /// The engine revision handed out last.
+    current: u64,
+    /// Per file, oldest first: (engine revision, buffer revision sent with it).
+    sent: HashMap<PathBuf, VecDeque<(u64, u64)>>,
+}
+
+/// Entries kept per file: enough for any document still on screen.
+const REVISION_LOG_DEPTH: usize = 256;
+
+impl RevisionLog {
+    /// The number to send with the next text of `path` at buffer revision `buffer`.
+    pub fn record(&mut self, path: &Path, buffer: u64) -> u64 {
+        self.current += 1;
+        let entries = self.sent.entry(path.to_path_buf()).or_default();
+        if entries.len() == REVISION_LOG_DEPTH {
+            entries.pop_front();
+        }
+        entries.push_back((self.current, buffer));
+        self.current
+    }
+
+    /// The buffer revision of `path` that a document compiled at engine revision `engine`
+    /// saw. A file never sent was read from disk, which is its buffer at revision 0. `None`
+    /// when the log no longer reaches back that far.
+    pub fn buffer_revision(&self, path: &Path, engine: u64) -> Option<u64> {
+        let Some(entries) = self.sent.get(path) else {
+            return Some(0);
+        };
+        match entries.iter().rev().find(|(e, _)| *e <= engine) {
+            Some((_, buffer)) => Some(*buffer),
+            None if entries.len() < REVISION_LOG_DEPTH => Some(0),
+            None => None,
+        }
+    }
 }
 
 /// One entry of a folder.
@@ -271,14 +429,6 @@ impl FileTree {
     }
 }
 
-/// The `.typ` files of the folder's `components/`, as the Components tab lists them.
-pub fn components(root: &Path) -> Vec<Entry> {
-    read_dir(&root.join("components"))
-        .into_iter()
-        .filter(|e| !e.is_dir && is_typst(&e.path))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,12 +455,112 @@ mod tests {
         assert_eq!(grouped(1234567), "1,234,567");
     }
 
+    fn snapshot(levels: &[Level], millis: u64) -> Snapshot {
+        Snapshot {
+            view: View::Page,
+            revision: 0,
+            diagnostics: levels
+                .iter()
+                .map(|level| tyde_engine::Diagnostic {
+                    level: *level,
+                    file: None,
+                    range: None,
+                    message: String::new(),
+                    hints: Vec::new(),
+                })
+                .collect(),
+            duration: Duration::from_millis(millis),
+            document: None,
+        }
+    }
+
     #[test]
-    fn a_document_counts_its_lines() {
-        let doc = Document::from_text(Path::new("a.typ"), "one\ntwo\n\nfour");
-        assert_eq!(doc.lines.len(), 4);
-        assert_eq!(doc.words, 3);
-        assert_eq!(doc.file_name(), "a.typ");
+    fn the_compile_status_reads_the_snapshot() {
+        assert_eq!(CompileStatus::of(None, false).label(), "Not compiled");
+        assert_eq!(CompileStatus::of(None, true), CompileStatus::Compiling);
+        let clean = snapshot(&[], 42);
+        assert_eq!(
+            CompileStatus::of(Some(&clean), false).label(),
+            "Compiled in 42 ms"
+        );
+        assert_eq!(CompileStatus::of(Some(&clean), true).label(), "Compiling…");
+        let bad = snapshot(&[Level::Error, Level::Error, Level::Warning], 5);
+        let status = CompileStatus::of(Some(&bad), false);
+        assert_eq!(status.label(), "2 errors, 1 warning");
+        let warned = snapshot(&[Level::Warning], 5);
+        assert_eq!(CompileStatus::of(Some(&warned), false).label(), "1 warning");
+    }
+
+    #[test]
+    fn a_project_compiles_its_main_file_and_a_lone_file_itself() {
+        let dir = scratch("target");
+        std::fs::create_dir_all(dir.join("chapters")).unwrap();
+        std::fs::write(dir.join("main.typ"), "").unwrap();
+        std::fs::write(dir.join("chapters/one.typ"), "").unwrap();
+        std::fs::write(
+            dir.join("tyde.toml"),
+            "tyde = 1\n[project]\nname = \"T\"\nmain = \"main.typ\"\n",
+        )
+        .unwrap();
+        let chapter = dir.join("chapters/one.typ");
+
+        let tyde_project::Discovery::Project(project) = Project::discover(&dir) else {
+            panic!("the folder is a project");
+        };
+        let target = CompileTarget::new(Some(&project), &dir, &chapter);
+        assert_eq!(target.main, dir.join("main.typ"));
+        assert_eq!(target.focus, chapter);
+        assert_eq!(target.pdf_path(), dir.join("main.pdf"));
+        let other = CompileTarget::new(Some(&project), &dir, &dir.join("main.typ"));
+        assert!(target.same_compilation(&other));
+
+        let lone = CompileTarget::new(None, &dir, &chapter);
+        assert_eq!(
+            (lone.root.as_path(), lone.main.as_path()),
+            (dir.as_path(), chapter.as_path())
+        );
+        let lone_main = CompileTarget::new(None, &dir, &dir.join("main.typ"));
+        assert!(!lone.same_compilation(&lone_main));
+        let outside = CompileTarget::new(None, &dir.join("chapters"), &dir.join("main.typ"));
+        assert_eq!(outside.root, dir);
+
+        assert!(is_index_file(&project, &dir.join("theme.typ")));
+        assert!(is_index_file(&project, &dir.join("components/callout.typ")));
+        assert!(!is_index_file(&project, &chapter));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_revision_log_finds_the_text_a_document_saw() {
+        let mut log = RevisionLog::default();
+        let (a, b) = (Path::new("/p/a.typ"), Path::new("/p/b.typ"));
+        assert_eq!(log.buffer_revision(a, 0), Some(0));
+        let e1 = log.record(a, 3);
+        let e2 = log.record(b, 1);
+        let e3 = log.record(a, 7);
+        assert_eq!((e1, e2, e3), (1, 2, 3));
+        // Before the first send, a was the disk's text.
+        assert_eq!(log.buffer_revision(a, 0), Some(0));
+        assert_eq!(log.buffer_revision(a, 1), Some(3));
+        assert_eq!(log.buffer_revision(a, 2), Some(3));
+        assert_eq!(log.buffer_revision(a, 3), Some(7));
+        assert_eq!(log.buffer_revision(b, 1), Some(0));
+        assert_eq!(log.buffer_revision(b, 9), Some(1));
+        for i in 0..REVISION_LOG_DEPTH as u64 {
+            log.record(a, 10 + i);
+        }
+        assert_eq!(log.buffer_revision(a, 3), None);
+        assert_eq!(
+            log.buffer_revision(a, u64::MAX),
+            Some(9 + REVISION_LOG_DEPTH as u64)
+        );
+    }
+
+    #[test]
+    fn modes_ask_for_their_compilation() {
+        assert_eq!(Mode::Source.views(), Views::PAGE);
+        assert_eq!(Mode::Flow.views(), Views::FLOW);
+        assert_eq!(Mode::Page.view(), View::Page);
     }
 
     #[test]
@@ -341,7 +591,6 @@ mod tests {
         tree.reveal(&dir.join("components/callout.typ"));
         assert_eq!(tree.rows().len(), 4);
 
-        assert_eq!(components(&dir).len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -363,6 +612,20 @@ mod tests {
         let opened = resolve(Some(&dir.join("a.typ")));
         assert_eq!(name_of(&opened.root), name_of(&dir));
         assert_eq!(opened.mode, Mode::Source);
+        // A file in a project's subfolder opens in the project's folder.
+        std::fs::create_dir_all(dir.join("chapters")).unwrap();
+        std::fs::write(dir.join("chapters/one.typ"), "").unwrap();
+        std::fs::write(
+            dir.join("tyde.toml"),
+            "tyde = 1\n\n[project]\nname = \"R\"\nmain = \"main.typ\"\n",
+        )
+        .unwrap();
+        let opened = resolve(Some(&dir.join("chapters/one.typ")));
+        assert_eq!(opened.root, std::fs::canonicalize(&dir).unwrap());
+        assert_eq!(
+            opened.file.as_deref().map(name_of),
+            Some("one.typ".to_string())
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

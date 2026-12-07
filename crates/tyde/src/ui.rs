@@ -2,8 +2,8 @@
 
 use crate::theme::{metrics as m, Theme};
 use gpui::{
-    div, point, prelude::*, px, BoxShadow, Context, Div, ElementId, FontStyle, FontWeight,
-    HighlightStyle, Hsla, Render, SharedString, Stateful, StyledText, Window,
+    div, point, prelude::*, px, BoxShadow, Context, Div, ElementId, FontWeight, Render,
+    SharedString, Stateful, Window,
 };
 
 /// The view a drag shows under the pointer when it should show nothing (a resize).
@@ -89,34 +89,4 @@ pub fn fact_row(label: impl Into<SharedString>, theme: &Theme) -> Div {
         .items_center()
         .gap(px(m::INSPECTOR_ROW_GAP))
         .child(div().text_color(theme.text_muted).child(label.into()))
-}
-
-/// How a run of [`runs`] differs from the text around it.
-#[derive(Clone, Copy, Default)]
-pub struct Run {
-    pub color: Option<Hsla>,
-    pub italic: bool,
-    pub bold: bool,
-}
-
-/// Text in one wrapping block with some runs coloured, italic or bold.
-pub fn runs<'a>(parts: impl IntoIterator<Item = (&'a str, Run)>) -> StyledText {
-    let mut text = String::new();
-    let mut highlights = Vec::new();
-    for (part, run) in parts {
-        let start = text.len();
-        text.push_str(part);
-        if run.color.is_some() || run.italic || run.bold {
-            highlights.push((
-                start..text.len(),
-                HighlightStyle {
-                    color: run.color,
-                    font_style: run.italic.then_some(FontStyle::Italic),
-                    font_weight: run.bold.then_some(FontWeight::BOLD),
-                    ..Default::default()
-                },
-            ));
-        }
-    }
-    StyledText::new(text).with_highlights(highlights)
 }

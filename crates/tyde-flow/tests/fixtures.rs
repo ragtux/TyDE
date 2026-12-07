@@ -456,6 +456,82 @@ fn included_files() {
 }
 
 #[test]
+fn an_included_file_mapped_on_its_own() {
+    // The main file compiles; the chapter is what is cut into blocks.
+    let f = flow("multi.typ");
+    let one = f
+        .world
+        .file_id(Path::new("chapters/one.typ"))
+        .and_then(|id| typst::World::source(&f.world, id).ok())
+        .unwrap();
+    let map = tyde_flow::map_blocks(&f.world, &one, &f.document);
+    let r = map.report();
+    let kinds: Vec<BlockKind> = map.blocks.iter().map(|b| b.kind()).collect();
+    assert_eq!(kinds, [Heading, Paragraph, List]);
+    // The main file's own paragraphs and chapter two are set aside, not reported missing.
+    assert!(r.tiles, "{r:#?}");
+    assert_eq!(r.unowned_content, 0);
+    assert!(map.foreign > 0);
+    assert_eq!(r.owned_items + map.foreign + map.unowned.len(), r.items);
+    // The chapter sits inside the region its include block has in the main file's map.
+    let include = f
+        .block("#include \"chapters/one.typ\"")
+        .flow_region(0)
+        .unwrap()
+        .rect;
+    for block in &map.blocks {
+        let rect = block.flow_region(0).unwrap().rect;
+        assert!(include.y0 - 1.0 <= rect.y0 && rect.y1 <= include.y1 + 1.0);
+    }
+}
+
+/// Maps `chapter` (a path under the fixtures) against the document of the main file `main`.
+fn map_chapter(main: &str, chapter: &str) -> (Flow, tyde_flow::FlowMap) {
+    let f = flow(main);
+    let source = f
+        .world
+        .file_id(Path::new(chapter))
+        .and_then(|id| typst::World::source(&f.world, id).ok())
+        .unwrap();
+    let map = tyde_flow::map_blocks(&f.world, &source, &f.document);
+    (f, map)
+}
+
+/// The chapter's blocks are all there and own their content; the rest is set aside.
+fn assert_chapter_one(map: &tyde_flow::FlowMap) {
+    let r = map.report();
+    let kinds: Vec<BlockKind> = map.blocks.iter().map(|b| b.kind()).collect();
+    assert_eq!(kinds, [Heading, Paragraph, List]);
+    for block in &map.blocks {
+        assert!(block.is_visible(), "{r:#?}");
+    }
+    assert_eq!(r.unowned_content, 0, "{r:#?}");
+    // Nothing of the other files is dealt to the chapter's blocks by order.
+    assert_eq!(r.inferred_blocks, 0, "{r:#?}");
+    assert!(map.foreign > 0);
+    assert_eq!(r.owned_items + map.foreign + map.unowned.len(), r.items);
+}
+
+#[test]
+fn an_included_file_wrapped_in_a_call_mapped_on_its_own() {
+    // `#quote[#include ..]`: the quote's tag encloses every item of the chapter.
+    let (_, map) = map_chapter("wrapped-include.typ", "chapters/one.typ");
+    assert_chapter_one(&map);
+    // Chapter two, in `#box[..]` with words of the main file.
+    let (_, map) = map_chapter("wrapped-include.typ", "chapters/two.typ");
+    let kinds: Vec<BlockKind> = map.blocks.iter().map(|b| b.kind()).collect();
+    assert_eq!(kinds, [Heading, Paragraph, Equation]);
+    assert!(map.blocks.iter().all(|b| b.is_visible()));
+}
+
+#[test]
+fn a_file_included_two_levels_down_mapped_on_its_own() {
+    // The main file includes a part, which includes the chapter (in a block) and another.
+    let (_, map) = map_chapter("nested-include.typ", "chapters/one.typ");
+    assert_chapter_one(&map);
+}
+
+#[test]
 fn inference_limits() {
     let f = flow("limits.typ");
     let r = &f.report;

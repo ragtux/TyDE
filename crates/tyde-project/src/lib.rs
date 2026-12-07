@@ -14,11 +14,15 @@
 //!
 //! [`Project::discover`] finds the project around a path, [`Project::index`] lists components
 //! and theme tokens for the Inspector, [`check_content`] finds what Flow view cannot edit, and
-//! [`Project::scaffold`] / [`Project::adopt`] set a project up.
+//! [`Project::scaffold`] / [`Project::adopt`] set a project up. For the Inspector, [`Call`] reads
+//! a component call's arguments and makes the edit that changes one, and [`value`] reads and
+//! writes the values of its controls.
 
+mod call;
 mod check;
 mod index;
 mod manifest;
+pub mod value;
 
 use std::fs;
 use std::io;
@@ -26,6 +30,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context as _};
 
+pub use call::{bind, binds_name, call_snippet, ArgMode, Binding, Call, CallArg, TextEdit};
 pub use check::{
     check_content, is_builtin, ContentDiagnostic, DiagnosticKind, BUILTIN_CALLABLES, THEME_FUNCTION,
 };
@@ -108,6 +113,30 @@ impl ProjectIndex {
     /// The token with this (dotted) key.
     pub fn token(&self, key: &str) -> Option<&Token> {
         self.tokens.iter().find(|t| t.key == key)
+    }
+
+    /// The tokens `component` reads, each once, in order of first use: every read resolved to
+    /// the longest known key it starts with (`note.lighten` reads `note`).
+    pub fn tokens_read(&self, component: &Component) -> Vec<&Token> {
+        let mut out: Vec<&Token> = Vec::new();
+        for read in &component.reads {
+            let found = self
+                .tokens
+                .iter()
+                .filter(|t| {
+                    read == &t.key
+                        || read
+                            .strip_prefix(t.key.as_str())
+                            .is_some_and(|rest| rest.starts_with('.'))
+                })
+                .max_by_key(|t| t.key.len());
+            if let Some(token) = found {
+                if !out.iter().any(|t| t.key == token.key) {
+                    out.push(token);
+                }
+            }
+        }
+        out
     }
 
     /// Checks a content file against this project's components; see [`check_content`].
@@ -383,6 +412,15 @@ mod tests {
         );
         assert_eq!(index.token("accent").unwrap().kind, ValueKind::Color);
         assert_eq!(index.token("body-size").unwrap().kind, ValueKind::Length);
+        let read: Vec<&str> = index
+            .tokens_read(callout)
+            .iter()
+            .map(|t| t.key.as_str())
+            .collect();
+        assert!(
+            !read.is_empty() && read.iter().all(|k| index.token(k).is_some()),
+            "{read:?}"
+        );
 
         // The sample content stays inside the Flow subset.
         let main = fs::read_to_string(project.main_path()).unwrap();

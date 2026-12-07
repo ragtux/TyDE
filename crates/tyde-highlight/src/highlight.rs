@@ -146,6 +146,11 @@ fn embedded_typst(raw: &LinkedNode, em: &mut Emitter) -> bool {
 
 /// Highlight spans for a block of consecutive lines, split at line ends.
 ///
+/// A line ends at `\n` only, as the editor's buffer counts lines (a `\r` before it stays in
+/// the line). Typst's own [`typst_syntax::Lines`] also breaks at a lone `\r`, U+0085, U+2028
+/// and U+2029; counting that way would hand every line after such a character another line's
+/// spans.
+///
 /// Holds two flat buffers (spans and per-line offsets) that [`LineSpans::fill`] reuses, so an
 /// editor can keep one per view and refill it on every frame without allocating once the
 /// buffers have grown to the visible size.
@@ -156,6 +161,8 @@ pub struct LineSpans {
     /// `bounds[i]..bounds[i + 1]` indexes `spans` for line `first_line + i`.
     bounds: Vec<usize>,
     scratch: Vec<Span>,
+    /// The byte range of each line held, its `\n` included.
+    ranges: Vec<Range<usize>>,
 }
 
 impl LineSpans {
@@ -164,26 +171,50 @@ impl LineSpans {
         Self::default()
     }
 
-    /// Replace the contents with the highlights of `lines` (0-based, end exclusive) of
-    /// `source`. Lines past the end of the source are ignored.
+    /// Replace the contents with the highlights of `lines` (0-based, end exclusive, lines
+    /// ending at `\n`) of `source`. Lines past the end of the source are ignored.
     pub fn fill(&mut self, source: &Source, lines: Range<usize>) {
         self.spans.clear();
         self.bounds.clear();
         self.scratch.clear();
-        let text = source.lines();
-        let end_line = lines.end.min(text.len_lines());
-        self.first_line = lines.start.min(end_line);
+        self.ranges.clear();
         self.bounds.push(0);
-        if self.first_line >= end_line {
+        let text = source.text();
+        // To the start of the first line wanted, then each wanted line.
+        let (mut line, mut at) = (0, 0);
+        while line < lines.start {
+            match text[at..].find('\n') {
+                Some(i) => (line, at) = (line + 1, at + i + 1),
+                None => break,
+            }
+        }
+        self.first_line = line;
+        if line < lines.start {
+            // The text has fewer lines.
+            self.first_line = lines.start.min(line + 1).min(lines.end);
             return;
         }
-        let start = text.line_to_byte(self.first_line).unwrap_or(0);
-        let end = text.line_to_range(end_line - 1).map_or(start, |r| r.end);
+        while line < lines.end {
+            match text[at..].find('\n') {
+                Some(i) => {
+                    self.ranges.push(at..at + i + 1);
+                    (line, at) = (line + 1, at + i + 1);
+                }
+                None => {
+                    self.ranges.push(at..text.len());
+                    break;
+                }
+            }
+        }
+        let Some(start) = self.ranges.first().map(|r| r.start) else {
+            return;
+        };
+        let end = self.ranges.last().map_or(start, |r| r.end);
         highlight_range(source.root(), start..end, &mut self.scratch);
 
         let mut spans = self.scratch.iter().peekable();
-        for line in self.first_line..end_line {
-            let lr = text.line_to_range(line).unwrap_or(end..end);
+        for lr in &self.ranges {
+            let lr = lr.clone();
             while let Some(span) = spans.peek() {
                 if span.range.start >= lr.end {
                     break;
@@ -210,9 +241,9 @@ impl LineSpans {
         self.first_line
     }
 
-    /// The number of lines held.
+    /// The number of lines held (none before the first [`LineSpans::fill`]).
     pub fn len(&self) -> usize {
-        self.bounds.len() - 1
+        self.bounds.len().saturating_sub(1)
     }
 
     /// Whether no lines are held.
@@ -273,6 +304,19 @@ mod tests {
     }
 
     #[test]
+    fn an_unfilled_set_holds_no_lines() {
+        let spans = LineSpans::new();
+        assert_eq!(spans.len(), 0);
+        assert!(spans.is_empty());
+        assert!(spans.line(0).is_empty());
+        assert_eq!(spans.iter().count(), 0);
+        let mut filled = LineSpans::new();
+        filled.fill(&Source::detached("= A\nb"), 5..9);
+        assert!(filled.is_empty());
+        assert!(filled.line(5).is_empty());
+    }
+
+    #[test]
     fn heading_with_strong() {
         assert_eq!(
             tagged("= A *B*"),
@@ -316,6 +360,35 @@ mod tests {
                 scope: Scope::String
             }]
         );
+    }
+
+    #[test]
+    fn lines_end_at_line_feeds_only() {
+        // A lone `\r`, U+0085, U+2028 and U+2029 do not end a line.
+        for odd in ["\r", "\u{85}", "\u{2028}", "\u{2029}"] {
+            let src = format!("a{odd}b\n= H\nc");
+            let heading = src.find('=').unwrap();
+            let ls = highlight_lines(&src, 0..3);
+            assert_eq!(ls.len(), 3, "{odd:?}");
+            assert!(ls.line(0).is_empty(), "{odd:?}");
+            assert_eq!(
+                ls.line(1),
+                [Span {
+                    range: heading..heading + 3,
+                    scope: Scope::Heading
+                }],
+                "{odd:?}"
+            );
+            assert!(ls.line(2).is_empty(), "{odd:?}");
+            let ls = highlight_lines(&src, 1..2);
+            assert_eq!((ls.first_line(), ls.len()), (1, 1));
+            assert_eq!(ls.line(1).len(), 1, "{odd:?}");
+        }
+        // Past the end, and at the last line.
+        let ls = highlight_lines("= A\nb", 1..9);
+        assert_eq!((ls.first_line(), ls.len()), (1, 1));
+        let ls = highlight_lines("= A\nb\n", 2..9);
+        assert_eq!((ls.first_line(), ls.len()), (2, 1));
     }
 
     #[test]

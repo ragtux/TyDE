@@ -9,6 +9,11 @@
 //! - loads the fonts embedded in Typst plus, optionally, the system fonts (lazily),
 //! - resolves `@namespace/name:version` packages from the standard data and cache directories.
 //!
+//! After a compilation, [`ProjectWorld::snapshot`] freezes what it read into a [`WorldSnapshot`]:
+//! a `World` that is cheap to clone, can be sent to other threads, and keeps answering for the
+//! document it was compiled into (click-to-source, diagnostics) while the live world moves on
+//! with the next edit.
+//!
 //! The World is written here rather than taken from `tinymist-world`: on top of typst-kit's
 //! `FileStore`/`FontStore`/`SystemPackages` it is ~300 lines with no dependency beyond the Typst
 //! crates themselves, whereas tinymist-world 0.15.0 pins Typst 0.15.0 exactly, brings its own VFS,
@@ -23,7 +28,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use typst::diag::{FileResult, Severity, SourceDiagnostic, Warned};
+use typst::diag::{FileError, FileResult, Severity, SourceDiagnostic, Warned};
 use typst::foundations::{Bytes, Datetime, Dict, IntoValue, Smart, Str};
 use typst::layout::PageElem;
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
@@ -153,7 +158,7 @@ impl Compiled {
 pub struct ProjectWorld {
     root: PathBuf,
     main: FileId,
-    library: LazyHash<Library>,
+    library: Arc<LazyHash<Library>>,
     fonts: Arc<Fonts>,
     files: FileStore<Loader>,
     time: Time,
@@ -207,7 +212,7 @@ impl ProjectWorld {
         Ok(Self {
             root,
             main,
-            library: LazyHash::new(build_library(&options)),
+            library: Arc::new(LazyHash::new(build_library(&options))),
             fonts,
             files: FileStore::new(loader),
             time: Time::system(),
@@ -229,7 +234,7 @@ impl ProjectWorld {
     pub fn set_page_mode(&mut self, mode: PageMode) {
         if self.options.page_mode != mode {
             self.options.page_mode = mode;
-            self.library = LazyHash::new(build_library(&self.options));
+            self.library = Arc::new(LazyHash::new(build_library(&self.options)));
         }
     }
 
@@ -321,6 +326,43 @@ impl ProjectWorld {
         }
     }
 
+    /// Freezes the files the last compilation read, with this world's library and fonts, into a
+    /// [`WorldSnapshot`]. Call it right after [`compile`](Self::compile): the snapshot then holds
+    /// exactly the sources the document was built from. Sources are shared, not copied; a later
+    /// edit copies a source on write and leaves the snapshot's version alone.
+    pub fn snapshot(&mut self) -> WorldSnapshot {
+        let ids: Vec<FileId> = self.files.dependencies().1.collect();
+        let mut files = HashMap::with_capacity(ids.len());
+        let mut sources = HashMap::new();
+        let mut paths = HashMap::with_capacity(ids.len());
+        for id in ids {
+            if let Ok(bytes) = self.files.file(id) {
+                files.insert(id, bytes);
+            }
+            if id.vpath().get_with_slash().ends_with(".typ") {
+                if let Ok(source) = self.files.source(id) {
+                    sources.insert(id, source);
+                }
+            }
+            if let Some(path) = self.path_of(id) {
+                paths.insert(id, path);
+            }
+        }
+        // The main file is always there, even when the compilation failed before reading it.
+        if let Ok(source) = self.files.source(self.main) {
+            sources.entry(self.main).or_insert(source);
+        }
+        WorldSnapshot(Arc::new(SnapshotInner {
+            root: self.root.clone(),
+            main: self.main,
+            library: self.library.clone(),
+            fonts: self.fonts.clone(),
+            sources,
+            files,
+            paths,
+        }))
+    }
+
     /// Marks all files stale so that the next access reloads them, keeping sources for in-place
     /// editing.
     fn refresh(&mut self) {
@@ -329,6 +371,13 @@ impl ProjectWorld {
     }
 
     fn diagnostic(&self, diag: &SourceDiagnostic) -> Diagnostic {
+        Diagnostic::resolve(self, diag)
+    }
+}
+
+impl Diagnostic {
+    /// Resolves a Typst diagnostic against the world whose sources its span points into.
+    pub fn resolve(world: &dyn World, diag: &SourceDiagnostic) -> Self {
         let id = diag.span.id();
         Diagnostic {
             level: match diag.severity {
@@ -336,10 +385,110 @@ impl ProjectWorld {
                 Severity::Warning => Level::Warning,
             },
             file: id.map(|id| id.vpath().get_without_slash().to_string()),
-            range: self.range(diag.span),
+            range: world.range(diag.span),
             message: diag.message.to_string(),
             hints: diag.hints.iter().map(|h| h.v.to_string()).collect(),
         }
+    }
+}
+
+/// A frozen [`ProjectWorld`]: the files one compilation read, with its library and fonts. Made by
+/// [`ProjectWorld::snapshot`]. Cheap to clone and `Send + Sync`. A file the compilation did not
+/// read is not found here.
+#[derive(Clone)]
+pub struct WorldSnapshot(Arc<SnapshotInner>);
+
+struct SnapshotInner {
+    root: PathBuf,
+    main: FileId,
+    library: Arc<LazyHash<Library>>,
+    fonts: Arc<Fonts>,
+    sources: HashMap<FileId, Source>,
+    files: HashMap<FileId, Bytes>,
+    paths: HashMap<FileId, PathBuf>,
+}
+
+impl WorldSnapshot {
+    /// The project root on disk.
+    pub fn root(&self) -> &Path {
+        &self.0.root
+    }
+
+    /// The id of a project file given by its absolute path or its path relative to the root.
+    /// `None` if the path lies outside the root.
+    pub fn file_id(&self, path: &Path) -> Option<FileId> {
+        let abs = if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            self.0.root.join(path)
+        };
+        let vpath = VirtualPath::virtualize(&self.0.root, &abs).ok()?;
+        Some(RootedPath::new(VirtualRoot::Project, vpath).intern())
+    }
+
+    /// The path on disk of a file the compilation read.
+    pub fn path_of(&self, id: FileId) -> Option<&Path> {
+        self.0.paths.get(&id).map(PathBuf::as_path)
+    }
+
+    /// The paths on disk of every file the compilation read (sources, images, data): what
+    /// to look at when deciding whether the document is out of date with the disk.
+    pub fn paths(&self) -> impl Iterator<Item = &Path> + '_ {
+        self.0.paths.values().map(PathBuf::as_path)
+    }
+
+    /// The source of a project file as the compilation saw it, by absolute path or path relative
+    /// to the root.
+    pub fn source_at(&self, path: &Path) -> Option<Source> {
+        self.0.sources.get(&self.file_id(path)?).cloned()
+    }
+}
+
+impl World for WorldSnapshot {
+    fn library(&self) -> &LazyHash<Library> {
+        &self.0.library
+    }
+
+    fn book(&self) -> &LazyHash<FontBook> {
+        self.0.fonts.0.book()
+    }
+
+    fn main(&self) -> FileId {
+        self.0.main
+    }
+
+    fn source(&self, id: FileId) -> FileResult<Source> {
+        match self.0.sources.get(&id) {
+            Some(source) => Ok(source.clone()),
+            None => Err(self.missing(id)),
+        }
+    }
+
+    fn file(&self, id: FileId) -> FileResult<Bytes> {
+        match self.0.files.get(&id) {
+            Some(bytes) => Ok(bytes.clone()),
+            None => Err(self.missing(id)),
+        }
+    }
+
+    fn font(&self, index: usize) -> Option<Font> {
+        self.0.fonts.0.font(index)
+    }
+
+    fn today(&self, _: Option<typst::foundations::Duration>) -> Option<Datetime> {
+        None
+    }
+}
+
+impl WorldSnapshot {
+    fn missing(&self, id: FileId) -> FileError {
+        FileError::NotFound(
+            self.0
+                .paths
+                .get(&id)
+                .cloned()
+                .unwrap_or_else(|| PathBuf::from(id.vpath().get_with_slash())),
+        )
     }
 }
 

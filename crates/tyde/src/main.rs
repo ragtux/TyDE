@@ -5,15 +5,18 @@
 //! panel, the centre in one of the three modes, the Inspector, the status bar.
 //!
 //! This crate is the only one that draws. What it shows comes from the gpui-free crates
-//! (`tyde-world`, `tyde-flow`, `tyde-project`, `tyde-highlight`) as they land; until
-//! then `session.rs` reads the disk and `placeholder.rs` holds what is fake.
+//! (`tyde-text`, `tyde-engine`, `tyde-project`, `tyde-highlight`, `tyde-flow`) through
+//! the model in `model/` (the window's `Workspace` and its `OpenFile`s); `centre.rs`
+//! documents how a view uses it.
 
 mod actions;
 mod assets; // the bundled fonts
 mod centre; // one view per mode: the seam for the editor, Flow and Page
-mod placeholder; // SAMPLE CONTENT, all of it
+mod editor; // the code editor: Source mode, Flow's open block, one-line fields
+mod goto; // "Go to anything": candidates and fuzzy ranking (no gpui)
+mod model; // the workspace, the open files, the engine: what the views read and edit
 mod probe; // TYDE_PROBE: scripted input for screenshots
-mod session; // what is open (no gpui)
+mod session; // the command line, the folder's listing, small decisions (no gpui)
 mod shell; // the window's root view
 mod theme;
 mod ui;
@@ -82,6 +85,7 @@ fn parse_args() -> Result<Args, String> {
 }
 
 fn main() {
+    probe::mark(|| "start".into());
     let args = match parse_args() {
         Ok(args) => args,
         Err(e) => {
@@ -102,7 +106,9 @@ fn main() {
         }
         cx.set_global(Theme::light(Fonts::resolve(cx)));
         actions::bind_keys(cx);
-        cx.on_action(|_: &actions::Quit, cx| cx.quit());
+        editor::bind_keys(cx);
+        centre::page::bind_keys(cx);
+        centre::flow::bind_keys(cx);
 
         let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
         let result = cx.open_window(
@@ -119,7 +125,9 @@ fn main() {
             },
             |window, cx| {
                 probe::run(window, cx);
-                cx.new(|cx| shell::Shell::new(opened, tab, window, cx))
+                probe::timed("the shell", || {
+                    cx.new(|cx| shell::Shell::new(opened, tab, window, cx))
+                })
             },
         );
         if let Err(e) = result {

@@ -1,105 +1,164 @@
-//! Source mode, as a placeholder: the file's lines, numbered, read-only.
+//! Source mode: the open file in the code editor (`crate::editor`), in the frame of the
+//! mockup: the file's tab, the breadcrumb line (the headings above the caret), then the
+//! editor with its gutter filling the rest.
 //!
-//! The text is real (it is the open file's); what is missing is the editor. The view
-//! that replaces this one owns a buffer, a caret and `tyde-highlight`'s colours, and
-//! keeps the frame drawn here: the file's tab, the breadcrumb line, the gutter.
+//! The editor's caret is the file's shared selection: it is taken from it when the file or
+//! the mode changes (and scrolled to), and written back on every move, so Flow and Page
+//! find the caret where Source left it.
 
 use super::{nothing_open, CentreView};
-use crate::session::Document;
+use crate::editor::{Editor, EditorOptions};
+use crate::model::{OpenFile, Workspace, WorkspaceEvent};
+use crate::session::Mode;
 use crate::theme::{metrics as m, Theme};
 use gpui::{
-    div, prelude::*, px, uniform_list, Context, Div, FontWeight, SharedString,
-    UniformListScrollHandle, Window,
+    div, prelude::*, px, App, Context, Entity, FocusHandle, Focusable, FontWeight, SharedString,
+    Subscription, Window,
 };
-use std::ops::Range;
-use std::rc::Rc;
+use typst_syntax::{ast, Source, SyntaxKind};
 
 pub struct SourceView {
-    document: Option<Rc<Document>>,
-    /// The document's lines as gpui shares text, tabs widened.
-    lines: Vec<SharedString>,
-    scroll: UniformListScrollHandle,
+    workspace: Entity<Workspace>,
+    file: Option<Entity<OpenFile>>,
+    editor: Option<Entity<Editor>>,
+    /// Focused while no file is open.
+    focus: FocusHandle,
+    /// The breadcrumb and what it was worked out for: (revision, caret line).
+    trail: Option<((u64, usize), SharedString)>,
+    _workspace_events: Subscription,
+    _file_events: Option<Subscription>,
 }
 
-/// What a tab character is drawn as.
-const TAB: &str = "    ";
+/// How much of a heading the breadcrumb keeps.
+const CRUMB_CHARS: usize = 40;
 
 impl CentreView for SourceView {
-    fn new(_cx: &mut Context<Self>) -> Self {
+    fn new(workspace: Entity<Workspace>, cx: &mut Context<Self>) -> Self {
+        let events = cx.subscribe(&workspace, |view, workspace, event, cx| {
+            if *event == WorkspaceEvent::ModeChanged && workspace.read(cx).mode() == Mode::Source {
+                // Back in Source: the caret where the other view left it.
+                if let Some(editor) = &view.editor {
+                    editor.update(cx, |e, cx| e.adopt_shared_selection(cx));
+                }
+            }
+        });
         SourceView {
-            document: None,
-            lines: Vec::new(),
-            scroll: UniformListScrollHandle::default(),
+            workspace,
+            file: None,
+            editor: None,
+            focus: cx.focus_handle(),
+            trail: None,
+            _workspace_events: events,
+            _file_events: None,
         }
     }
 
-    fn set_document(&mut self, document: Option<Rc<Document>>, cx: &mut Context<Self>) {
-        self.lines = document
+    fn set_file(&mut self, file: Option<Entity<OpenFile>>, cx: &mut Context<Self>) {
+        if file == self.file {
+            return;
+        }
+        self.trail = None;
+        self._file_events = file
             .as_ref()
-            .map(|d| {
-                d.lines
-                    .iter()
-                    .map(|l| l.replace('\t', TAB).into())
-                    .collect()
-            })
-            .unwrap_or_default();
-        self.document = document;
-        self.scroll = UniformListScrollHandle::default();
+            .map(|file| cx.observe(file, |_, _, cx| cx.notify()));
+        match (&file, &self.editor) {
+            (Some(file), Some(editor)) => {
+                editor.update(cx, |e, cx| e.set_file(file.clone(), cx));
+            }
+            (Some(file), None) => {
+                let (file, workspace) = (file.clone(), self.workspace.clone());
+                let editor =
+                    cx.new(|cx| Editor::for_file(file, workspace, EditorOptions::source(), cx));
+                self.editor = Some(editor);
+            }
+            (None, _) => {}
+        }
+        self.file = file;
         cx.notify();
     }
 }
 
-impl SourceView {
-    fn render_lines(
-        &mut self,
-        range: Range<usize>,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Vec<Div> {
-        let theme = Theme::get(cx);
-        let gutter = gutter_width(self.lines.len());
-        range
-            .map(|ix| {
-                div()
-                    .h(px(m::SOURCE_LINE_HEIGHT))
-                    .w_full()
-                    .flex()
-                    .items_center()
-                    .gap(px(m::SOURCE_GUTTER_GAP))
-                    .px(px(m::SOURCE_PAD_X))
-                    .child(
-                        div()
-                            .w(px(gutter))
-                            .flex_none()
-                            .flex()
-                            .justify_end()
-                            .text_color(theme.text_faint)
-                            .child(SharedString::from((ix + 1).to_string())),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .whitespace_nowrap()
-                            .child(self.lines[ix].clone()),
-                    )
-            })
-            .collect()
+impl Focusable for SourceView {
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        match (&self.file, &self.editor) {
+            (Some(_), Some(editor)) => editor.read(cx).focus_handle(cx),
+            _ => self.focus.clone(),
+        }
     }
 }
 
-/// Room for the last line's number: the mono font's digits are 0.6 em wide.
-fn gutter_width(lines: usize) -> f32 {
-    let digits = lines.max(1).to_string().len().max(2);
-    (digits as f32 * m::SOURCE_FONT_SIZE * 0.6).ceil()
+impl SourceView {
+    /// The headings above the caret, as the breadcrumb shows them.
+    fn trail(&mut self, file: &Entity<OpenFile>, cx: &App) -> SharedString {
+        let file = file.read(cx);
+        let head = file.selection().head;
+        let key = (file.revision(), file.buffer().line_of(head));
+        if let Some((at, trail)) = &self.trail {
+            if *at == key {
+                return trail.clone();
+            }
+        }
+        let headings = heading_trail(file.source(), head);
+        let trail: SharedString = if headings.is_empty() {
+            file.file_name().into()
+        } else {
+            headings.join(" › ").into()
+        };
+        self.trail = Some((key, trail.clone()));
+        trail
+    }
+}
+
+/// The headings of the document's top level that enclose `offset`, outermost first, each
+/// cut to [`CRUMB_CHARS`].
+fn heading_trail(source: &Source, offset: usize) -> Vec<String> {
+    let mut path: Vec<(usize, String)> = Vec::new();
+    let mut at = 0;
+    for node in source.root().children() {
+        if at > offset {
+            break;
+        }
+        if node.kind() == SyntaxKind::Heading {
+            if let Some(heading) = node.cast::<ast::Heading>() {
+                let depth = heading.depth().get();
+                let text = &source.text()[at..at + node.len()];
+                let label = text.trim_start_matches('=').trim();
+                let label = if label.chars().count() > CRUMB_CHARS {
+                    let cut: String = label.chars().take(CRUMB_CHARS - 1).collect();
+                    format!("{}…", cut.trim_end())
+                } else {
+                    label.to_string()
+                };
+                while path.last().is_some_and(|(d, _)| *d >= depth) {
+                    path.pop();
+                }
+                path.push((depth, label));
+            }
+        }
+        at += node.len();
+    }
+    path.into_iter().map(|(_, label)| label).collect()
 }
 
 impl Render for SourceView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
-        let Some(document) = self.document.clone() else {
-            return nothing_open(&theme).bg(theme.paper).into_any_element();
+        // The view was focused before its editor existed (a file opened at start-up): the
+        // editor takes the keyboard over.
+        if let Some(editor) = &self.editor {
+            if self.file.is_some() && self.focus.is_focused(window) {
+                let handle = editor.read(cx).focus_handle(cx);
+                handle.focus(window, cx);
+            }
+        }
+        let (Some(file), Some(editor)) = (self.file.clone(), self.editor.clone()) else {
+            return nothing_open(&theme)
+                .track_focus(&self.focus)
+                .bg(theme.paper)
+                .into_any_element();
         };
+        let name = file.read(cx).file_name();
+        let trail = self.trail(&file, cx);
 
         // The open file's tab. One file is open at a time, so one tab.
         let tabs = div()
@@ -124,7 +183,7 @@ impl Render for SourceView {
                     .border_color(theme.border)
                     .rounded_t(px(m::BUTTON_RADIUS))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(SharedString::from(document.file_name())),
+                    .child(SharedString::from(name)),
             );
 
         let crumb = div()
@@ -135,17 +194,11 @@ impl Render for SourceView {
             .border_color(theme.border_subtle)
             .text_size(px(m::STATUS_FONT_SIZE))
             .text_color(theme.text_muted)
-            .child("Read-only until the editor lands");
-
-        let lines = uniform_list(
-            "source-lines",
-            self.lines.len(),
-            cx.processor(Self::render_lines),
-        )
-        .track_scroll(&self.scroll)
-        .size_full();
+            .truncate()
+            .child(trail);
 
         div()
+            .track_focus(&self.focus)
             .size_full()
             .flex()
             .flex_col()
@@ -156,12 +209,25 @@ impl Render for SourceView {
                 div()
                     .flex_1()
                     .min_h_0()
-                    .py(px(m::SOURCE_PAD_Y))
-                    .font_family(theme.mono_font.clone())
-                    .text_size(px(m::SOURCE_FONT_SIZE))
                     .text_color(theme.text)
-                    .child(lines),
+                    .child(editor),
             )
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_trail_is_the_headings_above() {
+        let text = "= Method\nintro\n== Apparatus\nEach sample\n== Procedure\nsteps\n= Results\nr";
+        let source = Source::detached(text);
+        let at = |needle: &str| text.find(needle).unwrap();
+        assert_eq!(heading_trail(&source, at("Each")), ["Method", "Apparatus"]);
+        assert_eq!(heading_trail(&source, at("steps")), ["Method", "Procedure"]);
+        assert_eq!(heading_trail(&source, text.len() - 1), ["Results"]);
+        assert!(heading_trail(&Source::detached("no headings"), 3).is_empty());
     }
 }

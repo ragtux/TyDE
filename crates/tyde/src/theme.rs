@@ -4,9 +4,6 @@
 //! role it plays there, never the place it is used. `Theme` is a gpui global, so a dark
 //! theme is a second constructor beside [`Theme::light`] and a `cx.set_global` away.
 //! Sizes that do not change with the theme live in [`metrics`].
-//!
-//! The table is the mockups' whole vocabulary, so a token may be ahead of its first use.
-#![allow(dead_code)]
 
 use gpui::{rgb, rgba, App, Global, Hsla, SharedString};
 
@@ -49,20 +46,18 @@ pub struct Theme {
     pub accent_wash: Hsla,
     /// The outline of an accent wash.
     pub accent_wash_border: Hsla,
-    /// A callout's fill on the page.
-    pub note_fill: Hsla,
 
     // ---- status and syntax -----------------------------------------------------
     /// "Compiled", and strings in source.
     pub success: Hsla,
     /// A warning's squiggle.
     pub warning: Hsla,
+    /// An error: the compile state when the document does not compile.
+    pub danger: Hsla,
     /// Named arguments in source, the "modified" mark of a file.
     pub syntax_param: Hsla,
     /// Math in source.
     pub syntax_math: Hsla,
-    /// Placeholder strokes in a page thumbnail.
-    pub sketch: Hsla,
     pub sketch_strong: Hsla,
 
     // ---- shadows ---------------------------------------------------------------
@@ -164,13 +159,12 @@ impl Theme {
             accent_selection: c(0xDCE2F8),
             accent_wash: c(0xEEF1FB),
             accent_wash_border: c(0xC3CCF0),
-            note_fill: c(0xE8EEF9),
 
             success: c(0x0B6B4F),
             warning: c(0xB7791F),
+            danger: c(0xB42318),
             syntax_param: c(0x8A3B12),
             syntax_math: c(0x6B2FA0),
-            sketch: c(0xCBD2D9),
             sketch_strong: c(0x9AA5B1),
 
             // rgba(31,41,51, 0.2 / 0.12 / 0.18) in the mockups.
@@ -269,24 +263,19 @@ pub mod metrics {
     // ---- the desk and the page -------------------------------------------------
     pub const DESK_PAD_X: f32 = 24.;
     pub const DESK_PAD_Y: f32 = 28.;
-    pub const FLOW_PAGE_MAX_WIDTH: f32 = 660.;
-    pub const FLOW_PAGE_PAD_X: f32 = 64.;
-    pub const FLOW_PAGE_PAD_Y: f32 = 48.;
-    pub const FLOW_FONT_SIZE: f32 = 15.;
-    pub const FLOW_LINE_HEIGHT: f32 = 1.55;
-    pub const FLOW_BLOCK_GAP: f32 = 14.;
-    pub const FLOW_H1: f32 = 26.;
-    pub const FLOW_H2: f32 = 18.;
-    pub const PAGE_PAGE_MAX_WIDTH: f32 = 620.;
-    pub const PAGE_PAGE_PAD_X: f32 = 72.;
-    pub const PAGE_PAGE_PAD_TOP: f32 = 36.;
-    pub const PAGE_PAGE_PAD_BOTTOM: f32 = 40.;
-    pub const PAGE_FONT_SIZE: f32 = 14.;
-    pub const PAGE_LINE_HEIGHT: f32 = 1.5;
-    pub const PAGE_BLOCK_GAP: f32 = 12.;
-    pub const PAGE_H1: f32 = 24.;
-    pub const PAGE_H2: f32 = 17.;
-    pub const PAGE_RUNNING_HEAD: f32 = 12.;
+    // ---- page view (centre/page.rs) ---------------------------------------------
+    /// Between two pages on the desk.
+    pub const PAGE_GAP: f32 = 20.;
+    /// The ring around the caret's block: 2 px, 3 px off the block (the mockup's outline).
+    pub const PAGE_RING_WIDTH: f32 = 2.;
+    pub const PAGE_RING_OFFSET: f32 = 3.;
+    pub const PAGE_RING_RADIUS: f32 = 3.;
+    /// How far the source overlay reaches past the block on each side.
+    pub const PAGE_OVERLAY_OUTSET: f32 = 40.;
+    pub const PAGE_OVERLAY_MIN_WIDTH: f32 = 420.;
+    pub const PAGE_SCROLLBAR: f32 = 8.;
+    /// The sheet listing the errors of a document that never compiled.
+    pub const PAGE_DIAGNOSTICS_WIDTH: f32 = 680.;
     pub const PAGE_SHADOW_NEAR_Y: f32 = 1.;
     pub const PAGE_SHADOW_NEAR_BLUR: f32 = 3.;
     pub const PAGE_SHADOW_FAR_Y: f32 = 12.;
@@ -305,8 +294,65 @@ pub mod metrics {
     pub const SOURCE_TAB_STRIP_PAD_TOP: f32 = 6.;
     pub const SOURCE_CRUMB_PAD_Y: f32 = 4.;
 
+    // ---- the editor (crate::editor) ----------------------------------------------
+    /// The caret: the mockup's 2 × 15 px cobalt bar.
+    pub const EDITOR_CARET_WIDTH: f32 = 2.;
+    pub const EDITOR_CARET_HEIGHT: f32 = 15.;
+    pub const EDITOR_BLINK_MS: u64 = 530;
+    /// Rows kept between the caret and the top or bottom edge when scrolling to it.
+    pub const EDITOR_SCROLL_MARGIN_ROWS: f32 = 3.;
+    pub const EDITOR_SCROLLBAR_WIDTH: f32 = 8.;
+    pub const EDITOR_SCROLLBAR_MIN: f32 = 24.;
+    /// A drag past the edge scrolls a step this often.
+    pub const EDITOR_AUTOSCROLL_MS: u64 = 30;
+    /// The current-line band reaches this far left of the text.
+    pub const EDITOR_LINE_BAND_PAD: f32 = 4.;
+    /// A diagnostic's dot in the gutter's margin.
+    pub const EDITOR_MARKER: f32 = 6.;
+    pub const EDITOR_HOVER_MAX_WIDTH: f32 = 480.;
+    /// The one-line field: mono at `UI_MONO`, on a row this tall.
+    pub const EDITOR_FIELD_LINE_HEIGHT: f32 = 18.;
+    pub const EDITOR_FIELD_PAD_Y: f32 = 2.;
+    pub const EDITOR_FIND_INSET: f32 = 8.;
+    pub const EDITOR_FIND_FIELD_WIDTH: f32 = 220.;
+
     // ---- status bar ------------------------------------------------------------
     pub const STATUS_PAD_X: f32 = 14.;
     pub const STATUS_PAD_Y: f32 = 6.;
     pub const STATUS_GAP: f32 = 20.;
+
+    // ---- side panels' content (shell/left_panel.rs, shell/inspector.rs) --------
+    /// The open/shut mark of an include in the document tree, in the indent before it.
+    pub const OUTLINE_DISCLOSURE: f32 = 12.;
+    /// The included file's name beside its title in the document tree.
+    pub const OUTLINE_FILE_MAX: f32 = 96.;
+    pub const COMPONENT_ROW_PAD_Y: f32 = 6.;
+    /// A stepper's buttons, the Components tab's insert button.
+    pub const STEPPER: f32 = 20.;
+    /// A value shown in a field box.
+    pub const FIELD_BOX_PAD_X: f32 = 8.;
+    pub const FIELD_BOX_PAD_Y: f32 = 6.;
+    /// The project offer: the band under the toolbar.
+    pub const OFFER_BAND_PAD_X: f32 = 14.;
+    pub const OFFER_BAND_PAD_Y: f32 = 8.;
+}
+
+// ---- the editor's colours (crate::editor) ----------------------------------------------
+// Derived from the tokens above, so they follow a dark theme without tokens of their own.
+impl Theme {
+    /// A find match in the text.
+    pub fn find_match(&self) -> Hsla {
+        Hsla {
+            a: 0.22,
+            ..self.warning
+        }
+    }
+
+    /// The find match the selection is on.
+    pub fn find_current(&self) -> Hsla {
+        Hsla {
+            a: 0.45,
+            ..self.warning
+        }
+    }
 }

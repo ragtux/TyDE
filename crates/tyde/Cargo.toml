@@ -8,5 +8,15 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+tyde-engine.workspace = true
+tyde-flow.workspace = true
+tyde-highlight.workspace = true
+tyde-project.workspace = true
+tyde-text.workspace = true
+typst-syntax.workspace = true
+futures.workspace = true
+image.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
+# The editor steps over grapheme clusters when it lays out a row.
+unicode-segmentation = "1"

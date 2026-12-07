@@ -210,3 +210,55 @@ fn missing_package_is_a_diagnostic_not_a_download() {
         compiled.diagnostics
     );
 }
+
+#[test]
+fn a_snapshot_keeps_the_sources_of_its_compilation() {
+    use typst::World;
+
+    let dir = project(
+        "snapshot",
+        &[
+            ("main.typ", "#include \"chapter.typ\"\n#image(\"dot.svg\")"),
+            ("chapter.typ", "Before."),
+            (
+                "dot.svg",
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>"#,
+            ),
+        ],
+    );
+    let chapter = dir.join("chapter.typ");
+    let mut world =
+        ProjectWorld::new(&dir, Path::new("main.typ"), options(PageMode::Paged)).unwrap();
+    assert!(world.compile().document.is_some());
+    let snapshot = world.snapshot();
+
+    world.set_override(&chapter, "After.");
+    assert!(world.compile().document.is_some());
+
+    let id = snapshot.file_id(Path::new("chapter.typ")).unwrap();
+    assert_eq!(snapshot.source(id).unwrap().text(), "Before.");
+    assert_eq!(snapshot.source_at(&chapter).unwrap().text(), "Before.");
+    assert_eq!(world.snapshot().source(id).unwrap().text(), "After.");
+    assert_eq!(
+        snapshot.path_of(id),
+        Some(chapter.canonicalize().unwrap().as_path())
+    );
+    // Every file read is listed by its path on disk.
+    let mut read: Vec<&Path> = snapshot.paths().collect();
+    read.sort();
+    let names: Vec<_> = read.iter().filter_map(|p| p.file_name()).collect();
+    assert_eq!(names, ["chapter.typ", "dot.svg", "main.typ"]);
+    // Files that are not sources are kept as bytes.
+    let svg = snapshot.file_id(Path::new("dot.svg")).unwrap();
+    assert!(snapshot.file(svg).is_ok());
+    assert!(snapshot.source(svg).is_err());
+    // What the compilation never read is not there.
+    let other = snapshot.file_id(Path::new("other.typ")).unwrap();
+    assert!(snapshot.source(other).is_err());
+}
+
+#[test]
+fn snapshots_are_send_and_sync() {
+    fn check<T: Send + Sync + Clone>() {}
+    check::<tyde_world::WorldSnapshot>();
+}

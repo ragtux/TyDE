@@ -27,10 +27,12 @@ Independent project, not affiliated with Typst.
 | Crate | What |
 |---|---|
 | `tyde` | The app: GPUI window, panels, views. The only crate that may depend on gpui. |
-| `tyde-world` | Typst `World`, compilation, snapshots. |
-| `tyde-flow` | A compiled document cut into blocks mapped to source ranges. |
+| `tyde-world` | Typst `World`, compilation, frozen world snapshots. |
+| `tyde-engine` | Background compilation: a worker that owns the World and hands out document snapshots, page and band bitmaps, the Flow block map. |
+| `tyde-text` | The editor's text model: rope buffer, cursor, undo, soft wrap. |
+| `tyde-flow` | A compiled document cut into blocks mapped to source ranges; the outline. |
 | `tyde-probe` | CLI over the two above, for experiments and regression fixtures. |
-| `tyde-project` | Detecting, reading and scaffolding the project structure. |
+| `tyde-project` | Detecting, reading and scaffolding the project structure; reading and rewriting component calls. |
 | `tyde-highlight` | Typst syntax highlighting for the source editor. |
 | `ztracing` | No-op stand-in for Zed's GPL crate (see root `Cargo.toml`). |
 
@@ -38,6 +40,11 @@ Independent project, not affiliated with Typst.
 
 - NixOS: gpui builds and runs inside `nix-shell` (`nix-shell --run 'just check'`). Library crates
   need no shell: `just test`.
+- To see the app without a desktop: `just shot` (`tools/shot.sh`) runs it under Xvfb and takes
+  screenshots; `TYDE_PROBE` scripts keys and clicks (`crates/tyde/src/probe.rs`), `TYDE_TIMING=1`
+  prints timings. Work on a scratch copy of `docs/tyde-demo`: saving and exporting write files.
+- All text changes go through `OpenFile`'s edit methods (`crates/tyde/src/model`), never the
+  `Buffer` directly, so the parser, the engine and the revision log stay in step.
 - All Typst crates share one version, set in the root `Cargo.toml`.
 - Reuse from weep and scoria is welcome (same owner, MIT); read their `CLAUDE.md` first. Zed's own
   crates other than gpui are GPL-3.0 and stay out.

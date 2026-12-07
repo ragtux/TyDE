@@ -35,6 +35,8 @@ pub struct CutReport {
     pub inferred_blocks: usize,
     pub ambiguous_blocks: usize,
     pub items: usize,
+    /// Items owned by a block; foreign items (see [`FlowMap::foreign`]) are neither owned nor
+    /// unowned.
     pub owned_items: usize,
     /// Unowned items that are page furniture.
     pub unowned_artifacts: usize,
@@ -173,7 +175,7 @@ impl FlowMap {
             inferred_blocks: self.blocks.iter().filter(|b| b.inferred).count(),
             ambiguous_blocks: self.blocks.iter().filter(|b| b.ambiguous).count(),
             items: self.items,
-            owned_items: self.items - self.unowned.len(),
+            owned_items: self.items - self.unowned.len() - self.foreign,
             unowned_artifacts,
             unowned_content,
             displaced_regions: self

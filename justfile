@@ -90,3 +90,9 @@ demo-probe:
 # The same structure check for any project: `just project-check path/to/project file.typ ...`
 project-check dir *files:
     cargo run -q -p tyde-project --example check -- {{dir}} {{files}}
+
+# --- Screenshots ---------------------------------------------------------------------------------
+
+# Screenshots on a virtual display, e.g. `TYDE_PROBE='wait:2000,ctrl-3' just shot '5:/tmp/a.png' docs/tyde-demo`
+shot shots *args:
+    tools/shot.sh '{{shots}}' -- {{args}}

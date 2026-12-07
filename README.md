@@ -7,24 +7,43 @@ TyDE is an independent project and is not affiliated with Typst.
 
 ## Status
 
-**An early scaffold, not yet an editor.** The window opens and the pieces underneath it are
-built and tested, but they are not connected: the Flow and Page views show sample content, and
-there is no text editing yet. Do not expect to write a document in it today.
+**Early software, usable for small documents, not yet for important ones.** You can open a
+Typst file or folder, write in all three views, save, and export a PDF. It has been used in
+tests and scripted sessions more than for real writing; expect rough edges, and keep the files
+under version control.
 
-What exists:
+What works:
 
-- **The shell** (`tyde`): the window in its own look, with the Source / Flow / Page switch, a
-  document panel, an Inspector panel, a status bar, a real file list and key bindings. Source
-  mode shows a file's text, read only.
-- **The Typst core** (`tyde-world`): the compiler embedded as a library, with unsaved-edit
-  overrides and a mode that lays a document out on one endless page.
-- **The Flow prototype** (`tyde-flow`, `tyde-probe`): a compiled document cut into blocks that
-  map back to source ranges, the basis of the planned WYSIWYG view.
-- **Projects** (`tyde-project`): the `tyde.toml` manifest, an index of a project's components
-  and theme tokens, and a check for content the visual editor cannot handle.
-- **Highlighting** (`tyde-highlight`): Typst syntax highlighting on Typst's own parser.
-- **A demo document** (`docs/tyde-demo`): a short handbook of page design, written as a TyDE
-  project.
+- **Source**: a code editor with Typst highlighting, soft wrap, undo, find, bracket pairs,
+  comment toggling, line moves, the clipboard, input methods, and the compiler's errors as
+  squiggles.
+- **Page**: the true pages, compiled in the background as you type, with zoom and fit modes.
+  A click puts the caret on the clicked word and shows that block's source in an overlay;
+  Enter or a double click goes to Source there.
+- **Flow** (inside a TyDE project): the open file typeset block by block. Click a block to
+  open it into its source in place, type, and the page reflows around it; arrows move to the
+  next block, Backspace and Delete join blocks, Escape closes. Definitions (imports, set and
+  show rules) are slim chips that open the same way.
+- **Panels**: the document tree across `#include`s, the project's components (click + to
+  insert a call), the folder's files; an Inspector that edits a component call's arguments
+  and the theme's tokens with fields, switches, steppers and swatches.
+- **Go to anything** (Ctrl+P): files, headings and components, fuzzy matched.
+- **Files**: line endings and a byte order mark are kept as they were; saving replaces a
+  file whole (written beside it, then renamed); a file changed by another program is
+  reloaded when the window comes back to the front, unless it has unsaved edits; a deleted
+  file is reported and kept as unsaved. Quitting with unsaved edits asks first.
+
+What does not, yet:
+
+- No Typst language server: no completion, hover or go to definition. Errors come from the
+  compiler only.
+- No tabs or split views; one file shows at a time (the others keep their unsaved edits).
+- Flow and the Inspector work only inside a TyDE project, and "Set up as project" writes only
+  `tyde.toml`: components and a theme have to be written by hand (see the demo).
+- Only the view on screen is compiled, so Page shows nothing new while you work in Flow
+  until you switch to it.
+- No preferences, no dark theme, no spell checking, no bibliography tools.
+- Linux only so far.
 
 ## The idea
 
@@ -48,21 +67,45 @@ xkbcommon, wayland, vulkan, fontconfig, freetype). On NixOS, `shell.nix` provide
 
 ```sh
 just run             # open the demo project in TyDE
-just run path/to     # open a folder or a .typ file
+just run path/to     # open a folder or a .typ file (a file inside a project opens the project)
 just test            # library tests (no GPU needed)
+just test-all        # every test, the app's included
 just ci              # formatting, lints, tests and the demo's structure
 just demo            # compile the demo handbook to PDF (needs the typst CLI)
 just probe file.typ --summary    # how a document cuts into Flow blocks
+TYDE_PROBE='wait:2000,ctrl-3' just shot '5:/tmp/page.png' docs/tyde-demo
+                     # a screenshot on a virtual X display (see tools/shot.sh)
 ```
 
 `just` alone lists every recipe. Without `just`, `cargo run --release -p tyde -- <path>` does
 the same as `just run`.
+
+## Keys worth knowing
+
+| Keys | What |
+|---|---|
+| Ctrl+1, Ctrl+2, Ctrl+3 (Ctrl+Tab) | Source, Flow, Page (the next view) |
+| Ctrl+P | Go to anything |
+| Ctrl+S | save the open file (and a theme edited from the Inspector) |
+| Ctrl+E | export the PDF beside the main file |
+| Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | undo, redo, in any view |
+| Ctrl+F, F3, Shift+F3 | find in Source |
+| Ctrl+B, Ctrl+Alt+B | show or hide the left panel, the Inspector |
+| Ctrl+Shift+D, Ctrl+Shift+C, Ctrl+Shift+E | the Document, Components and Files tabs |
+| Ctrl+= / Ctrl+-, Ctrl+0, Ctrl+9 | zoom in Flow and Page: in, out, 100 %, fit width |
+| Enter, Escape (Flow) | open the caret's block, close it |
+| Ctrl+Q | quit (asks first when something is unsaved) |
+
+The editor's own keys follow JetBrains and VS Code on Linux; the table is in
+`crates/tyde/src/editor/commands.rs`.
 
 ## Layout
 
 | Path | What |
 |---|---|
 | `crates/tyde` | The app. The only crate that depends on GPUI. |
+| `crates/tyde-text` | The editor's text model: buffer, cursor, undo, soft wrap. |
+| `crates/tyde-engine` | Background compilation, page and band bitmaps, the Flow map. |
 | `crates/tyde-world` | Typst `World`, compilation. |
 | `crates/tyde-flow` | Blocks of a compiled document, mapped to source. |
 | `crates/tyde-probe` | Command-line probe over the two above. |
@@ -70,6 +113,7 @@ the same as `just run`.
 | `crates/tyde-highlight` | Typst syntax highlighting. |
 | `docs/tyde-demo` | The demo handbook. |
 | `docs/design` | Reference mockups of the three views. |
+| `tools/shot.sh` | Screenshots of the app on a virtual display, with scripted input. |
 
 ## Licence
 
