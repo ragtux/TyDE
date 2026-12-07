@@ -82,28 +82,28 @@ pub struct Theme {
 
 impl Global for Theme {}
 
-/// The families the mockups ask for, then what to take when they are not installed.
-/// TyDE bundles no fonts yet, so the first installed family of each list wins.
+/// The families of the look, bundled with the app (`assets::fonts`), then what to take should
+/// registering them have failed.
 ///
 /// The stand-ins are ordered by one thing first: families installed as one file per
 /// weight come before variable fonts (the Noto families here), because gpui at the pinned
 /// commit draws a variable font at its default weight whatever weight is asked for, and
 /// the design leans on semibold.
 const UI_FONTS: &[&str] = &[
-    "Inter",
+    crate::assets::UI_FONT,
     "Fira Sans",
     "Open Sans",
     "DejaVu Sans",
     "Noto Sans",
 ];
 const MONO_FONTS: &[&str] = &[
-    "JetBrains Mono",
+    crate::assets::MONO_FONT,
     "Fira Mono",
     "DejaVu Sans Mono",
     "Noto Sans Mono",
 ];
 const SERIF_FONTS: &[&str] = &[
-    "Source Serif 4",
+    crate::assets::SERIF_FONT,
     "Source Serif Pro",
     "TeX Gyre Pagella",
     "DejaVu Serif",
@@ -125,7 +125,7 @@ impl Fonts {
             let found = wanted.iter().find(|w| installed.iter().any(|i| i == *w));
             if found != wanted.first() {
                 eprintln!(
-                    "tyde: font {:?} is not installed; using {:?}",
+                    "tyde: font {:?} is not available; using {:?}",
                     wanted[0],
                     found.unwrap_or(&"the system default")
                 );

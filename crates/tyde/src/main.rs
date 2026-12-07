@@ -9,6 +9,7 @@
 //! then `session.rs` reads the disk and `placeholder.rs` holds what is fake.
 
 mod actions;
+mod assets; // the bundled fonts
 mod centre; // one view per mode: the seam for the editor, Flow and Page
 mod placeholder; // SAMPLE CONTENT, all of it
 mod probe; // TYDE_PROBE: scripted input for screenshots
@@ -96,6 +97,9 @@ fn main() {
     let (width, height) = args.size;
 
     gpui_platform::application().run(move |cx: &mut App| {
+        if let Err(error) = cx.text_system().add_fonts(assets::fonts()) {
+            eprintln!("tyde: the bundled fonts could not be registered: {error}");
+        }
         cx.set_global(Theme::light(Fonts::resolve(cx)));
         actions::bind_keys(cx);
         cx.on_action(|_: &actions::Quit, cx| cx.quit());
