@@ -13,18 +13,18 @@ from its neighbours, and how its words are spaced to fill it.
 The length of a line is called the *measure*. It is fixed by the width of the
 text block (@ch:paper), but what matters to the reader is not the width in
 millimetres; it is the number of characters the line holds, which depends as
-much on the typeface and its size (@ch:type) as on the page. Bringhurst gives
-the most quoted rule of thumb @bringhurst2004:
+much on the typeface and its size (@ch:type) as on the page.
 
-#pull-quote(by: [Robert Bringhurst, _The Elements of Typographic Style_])[
-  Anything from 45 to 75 characters is widely regarded as a satisfactory
-  length of line for a single-column page set in a serifed text face in a
-  text size. The 66-character line (counting both letters and spaces) is
-  widely regarded as ideal.
+#pull-quote[
+  What matters to the reader is not the width in millimetres; it is the
+  number of characters the line holds.
 ]
 
-For text set in several columns he suggests a shorter average, of 40 to 50
-characters. Lines that are too short break phrases apart and force frequent
+Bringhurst gives the most quoted rule of thumb @bringhurst2004: for a single
+column of serifed text at a text size, a line of 45 to 75 characters,
+counting letters and spaces alike, is satisfactory, and one of about 66 is
+the ideal. For text set in several columns he suggests a shorter average, of
+40 to 50 characters. Lines that are too short break phrases apart and force frequent
 returns; with very long lines the eye, sweeping back to the left margin,
 easily lands on the wrong line. Both problems can be eased, but not removed,
 by the space between lines.
