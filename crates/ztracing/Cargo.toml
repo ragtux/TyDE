@@ -1,0 +1,11 @@
+[package]
+name = "ztracing"
+description = "TyDE's MIT stand-in for Zed's GPL-3.0 ztracing: a no-op #[instrument]"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true

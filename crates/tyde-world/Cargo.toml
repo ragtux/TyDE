@@ -1,0 +1,17 @@
+[package]
+name = "tyde-world"
+description = "TyDE's Typst core, free of gpui: the World, compilation and document snapshots"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+typst.workspace = true
+typst-kit = { workspace = true, features = ["embedded-fonts", "scan-fonts", "system-files", "datetime"] }
+typst-layout.workspace = true
+typst-eval.workspace = true
+
+[dev-dependencies]
+typst.workspace = true

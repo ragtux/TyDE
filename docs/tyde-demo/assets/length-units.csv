@@ -1,0 +1,7 @@
+Unit,Written in Typst,Points,Millimetres
+Point (DTP),pt,1.0000,0.3528
+TeX point,–,0.9963,0.3515
+Pica,–,12.0000,4.2333
+Millimetre,mm,2.8346,1.0000
+Centimetre,cm,28.3465,10.0000
+Inch,in,72.0000,25.4000

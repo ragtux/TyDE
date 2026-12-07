@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TyDE Desk, Source and preview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+body{margin:0}
+a{color:#2443C2}a:hover{color:#182E8A}
+button{font:inherit;cursor:pointer}
+ul{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 860px; display: flex; flex-direction: column; background: #DDE2E6; color: #1F2933; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 6px 12px; min-height: 44px; box-sizing: border-box; background: #F3F5F7; border-bottom: 1px solid #CBD2D9">
+<div style="display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0">
+<div style="width: 26px; height: 26px; border-radius: 6px; background: #2443C2; color: #FFFFFF; font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center">Ty</div>
+<span style="font-weight: 600">lab-notes</span>
+<span style="color: #52606D">report.typ</span>
+</div>
+<div style="display: flex; padding: 2px; border-radius: 7px; background: #DDE2E6">
+<button aria-pressed="true" style="border: 0; background: #FFFFFF; color: #1F2933; font-weight: 600; padding: 5px 14px; border-radius: 5px; box-shadow: 0 1px 2px rgba(31,41,51,0.18)">Source</button>
+<button disabled style="border: 0; background: transparent; color: #7B8794; padding: 5px 14px; border-radius: 5px; cursor: default">Flow</button>
+<button style="border: 0; background: transparent; color: #3E4C59; padding: 5px 14px; border-radius: 5px">Page</button>
+</div>
+<div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: 1 1 260px">
+<button style="display: flex; align-items: center; gap: 24px; border: 1px solid #CBD2D9; background: #FFFFFF; color: #52606D; padding: 5px 10px; border-radius: 6px"><span>Go to anything</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">Ctrl P</span></button>
+<button style="border: 0; background: #2443C2; color: #FFFFFF; font-weight: 600; padding: 6px 14px; border-radius: 6px">Export PDF</button>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 14px; background: #EEF1FB; border-bottom: 1px solid #C3CCF0">
+<span style="flex: 1 1 320px">This folder is not a TyDE project, so Flow view and the Inspector are off. Source and Page work on any Typst file.</span>
+<button style="border: 1px solid #2443C2; background: #FFFFFF; color: #2443C2; font-weight: 600; padding: 5px 12px; border-radius: 6px">Set up as project</button>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+
+<nav aria-label="Files" style="flex: 1 1 200px; max-width: 220px; box-sizing: border-box; background: #F3F5F7; border-right: 1px solid #CBD2D9; display: flex; flex-direction: column">
+<div style="display: flex; gap: 16px; padding: 10px 14px 0; border-bottom: 1px solid #CBD2D9">
+<span style="font-weight: 600; padding-bottom: 8px; border-bottom: 2px solid #2443C2">Files</span>
+<span style="color: #52606D; padding-bottom: 8px">Outline</span>
+<span style="color: #52606D; padding-bottom: 8px">Git</span>
+</div>
+<ul style="padding: 8px 6px; display: flex; flex-direction: column; gap: 1px">
+<li style="padding: 5px 8px; font-weight: 600">lab-notes</li>
+<li style="padding: 5px 8px 5px 20px; color: #3E4C59">figures</li>
+<li style="padding: 5px 8px 5px 32px; color: #3E4C59">drift-b.csv</li>
+<li aria-current="true" style="display: flex; justify-content: space-between; padding: 5px 8px 5px 20px; background: #DCE2F8; border-radius: 5px; font-weight: 500"><span>report.typ</span><span style="color: #8A3B12; font-weight: 600">M</span></li>
+<li style="padding: 5px 8px 5px 20px; color: #3E4C59">refs.bib</li>
+<li style="padding: 5px 8px 5px 20px; color: #3E4C59">template.typ</li>
+</ul>
+</nav>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+<section aria-label="Source" style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border-right: 1px solid #CBD2D9; display: flex; flex-direction: column">
+<div style="display: flex; gap: 2px; padding: 6px 8px 0; background: #F3F5F7; border-bottom: 1px solid #CBD2D9">
+<span style="padding: 6px 12px; background: #FFFFFF; border: 1px solid #CBD2D9; border-bottom: 0; border-radius: 6px 6px 0 0; font-weight: 600">report.typ</span>
+<span style="padding: 6px 12px; color: #52606D">template.typ</span>
+</div>
+<div style="padding: 4px 14px; color: #52606D; font-size: 12px; border-bottom: 1px solid #E4E7EB">2 Method › 2.1 Apparatus</div>
+<div style="display: flex; gap: 14px; padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7">
+<pre aria-hidden="true" style="margin: 0; font: inherit; color: #7B8794; text-align: right">38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51</pre>
+<pre style="margin: 0; font: inherit; white-space: pre-wrap; min-width: 0; color: #1F2933"><b>= Method</b>
+<b>== Apparatus</b>
+
+Each sample rests on a granite stage held at
+293 K. We record the drift <span style="color: #6B2FA0">$sigma$</span> of the probe
+over <span style="color: #6B2FA0">$t = 40$</span> s, following <span style="color: #2443C2">@okabe2019</span>.
+
+<span style="background: #EEF1FB; outline: 1px solid #C3CCF0">The drift follows an exponential relaxation:<span style="display: inline-block; width: 2px; height: 15px; background: #2443C2; vertical-align: text-bottom"></span></span>
+
+<span style="color: #6B2FA0">$ sigma(t) = sigma_0 e^(-t / tau) $</span> <span style="color: #2443C2">&lt;eq:drift&gt;</span>
+
+<span style="color: #2443C2">#figure</span>(
+  <span style="color: #2443C2">image</span>(<span style="color: #0B6B4F; text-decoration: underline wavy #B7791F">"figures/drift-b.svg"</span>),
+  <span style="color: #8A3B12">caption</span>: [Probe drift for sample B.],
+)</pre>
+</div>
+</section>
+
+<section aria-label="Preview" style="flex: 1 1 340px; min-width: 0; padding: 20px; box-sizing: border-box; display: flex; justify-content: center">
+<article style="width: 100%; max-width: 420px; box-sizing: border-box; background: #FFFFFF; padding: 32px 40px; box-shadow: 0 1px 3px rgba(31,41,51,0.2), 0 12px 32px rgba(31,41,51,0.12); font-family: 'Source Serif 4', Georgia, serif; font-size: 12px; line-height: 1.5; color: #16191D; display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-size: 19px; font-weight: 600">2 Method</h1>
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">2.1 Apparatus</h2>
+<p style="margin: 0; text-align: justify">Each sample rests on a granite stage held at 293 K. We record the drift <i>σ</i> of the probe over <i>t</i> = 40 s, following Okabe et al. [12].</p>
+<p style="margin: 0; background: #EEF1FB; outline: 1px solid #C3CCF0">The drift follows an exponential relaxation:</p>
+<div style="display: flex; align-items: center"><span style="flex: 1; text-align: center; font-size: 14px"><i>σ</i>(<i>t</i>) = <i>σ</i><sub>0</sub> <i>e</i><sup>−<i>t</i>/<i>τ</i></sup></span><span>(1)</span></div>
+<figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="width: 100%; box-sizing: border-box; padding: 22px 12px; border: 1px dashed #B7791F; color: #7A4D0B; font-family: Inter, system-ui, sans-serif; font-size: 11px; text-align: center">File not found: figures/drift-b.svg</div>
+<figcaption>Figure 1: Probe drift for sample B.</figcaption>
+</figure>
+</article>
+</section>
+</div>
+
+<section aria-label="Problems" style="background: #F3F5F7; border-top: 1px solid #CBD2D9">
+<div style="display: flex; gap: 18px; padding: 8px 14px 0; border-bottom: 1px solid #CBD2D9">
+<span style="font-weight: 600; padding-bottom: 7px; border-bottom: 2px solid #2443C2">Problems 2</span>
+<span style="color: #52606D">Compile log</span>
+<span style="color: #52606D">Terminal</span>
+</div>
+<ul style="padding: 6px 14px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px">
+<li style="display: flex; flex-wrap: wrap; gap: 4px 12px"><span style="color: #7A4D0B; font-weight: 600">Warning</span><span style="flex: 1 1 240px">File not found: figures/drift-b.svg</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #52606D">report.typ:49</span><a href="#fix">Use drift-b.csv with a plot</a></li>
+<li style="display: flex; flex-wrap: wrap; gap: 4px 12px"><span style="color: #7A4D0B; font-weight: 600">Warning</span><span style="flex: 1 1 240px">Label eq:drift is never referenced</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #52606D">report.typ:46</span><a href="#fix2">Insert reference at caret</a></li>
+</ul>
+</section>
+</div>
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 6px 14px; background: #F3F5F7; border-top: 1px solid #CBD2D9; color: #3E4C59; font-size: 12px; font-variant-numeric: tabular-nums">
+<span style="color: #0B6B4F; font-weight: 600">Compiled in 12 ms</span>
+<span>2 warnings</span>
+<span style="flex: 1"></span>
+<span>Ln 45, Col 44</span>
+<span>Page 2 of 5</span>
+<span>1,036 words</span>
+<span>en-GB</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+[package]
+name = "tyde-flow"
+description = "Flow view's model, free of gpui: a compiled document cut into blocks mapped back to source"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+typst.workspace = true
+typst-ide.workspace = true
+# See tyde-world/Cargo.toml: belongs in [workspace.dependencies] with the other Typst crates.
+typst-layout.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+tyde-world.workspace = true

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TyDE Desk, Page view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+body{margin:0}
+a{color:#2443C2}a:hover{color:#182E8A}
+button{font:inherit;cursor:pointer}
+ul{list-style:none;margin:0;padding:0}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 860px; display: flex; flex-direction: column; background: #DDE2E6; color: #1F2933; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 6px 12px; min-height: 44px; box-sizing: border-box; background: #F3F5F7; border-bottom: 1px solid #CBD2D9">
+<div style="display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0">
+<div style="width: 26px; height: 26px; border-radius: 6px; background: #2443C2; color: #FFFFFF; font-family: 'Source Serif 4', Georgia, serif; font-style: italic; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center">Ty</div>
+<span style="font-weight: 600">thesis</span>
+<span style="color: #52606D">main.typ › 2 Method › Calibration</span>
+</div>
+<div style="display: flex; padding: 2px; border-radius: 7px; background: #DDE2E6">
+<button style="border: 0; background: transparent; color: #3E4C59; padding: 5px 14px; border-radius: 5px">Source</button>
+<button style="border: 0; background: transparent; color: #3E4C59; padding: 5px 14px; border-radius: 5px">Flow</button>
+<button aria-pressed="true" style="border: 0; background: #FFFFFF; color: #1F2933; font-weight: 600; padding: 5px 14px; border-radius: 5px; box-shadow: 0 1px 2px rgba(31,41,51,0.18)">Page</button>
+</div>
+<div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: 1 1 260px">
+<button style="display: flex; align-items: center; gap: 24px; border: 1px solid #CBD2D9; background: #FFFFFF; color: #52606D; padding: 5px 10px; border-radius: 6px"><span>Go to anything</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">Ctrl P</span></button>
+<button style="border: 0; background: #2443C2; color: #FFFFFF; font-weight: 600; padding: 6px 14px; border-radius: 6px">Export PDF</button>
+</div>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+
+<nav aria-label="Pages" style="flex: 1 1 200px; max-width: 216px; box-sizing: border-box; background: #F3F5F7; border-right: 1px solid #CBD2D9; display: flex; flex-direction: column">
+<div style="display: flex; gap: 16px; padding: 10px 14px 0; border-bottom: 1px solid #CBD2D9">
+<span style="color: #52606D; padding-bottom: 8px">Document</span>
+<span style="font-weight: 600; padding-bottom: 8px; border-bottom: 2px solid #2443C2">Pages</span>
+<span style="color: #52606D; padding-bottom: 8px">Files</span>
+</div>
+<ul style="padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<li style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #52606D"><div style="width: 92px; height: 130px; background: #FFFFFF; border: 1px solid #CBD2D9; box-sizing: border-box; padding: 12px 10px; display: flex; flex-direction: column; gap: 5px"><span style="height: 3px; background: #CBD2D9"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 34px; background: #E4E7EB"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 3px; width: 60%; background: #CBD2D9"></span></div>6</li>
+<li aria-current="true" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 600; color: #2443C2"><div style="width: 92px; height: 130px; background: #FFFFFF; border: 2px solid #2443C2; box-sizing: border-box; padding: 12px 10px; display: flex; flex-direction: column; gap: 5px"><span style="height: 6px; width: 50%; background: #9AA5B1"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 18px; background: #DCE2F8"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 28px; background: #E4E7EB"></span></div>7</li>
+<li style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #52606D"><div style="width: 92px; height: 130px; background: #FFFFFF; border: 1px solid #CBD2D9; box-sizing: border-box; padding: 12px 10px; display: flex; flex-direction: column; gap: 5px"><span style="height: 5px; width: 40%; background: #9AA5B1"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 3px; background: #CBD2D9"></span><span style="height: 3px; width: 70%; background: #CBD2D9"></span></div>8</li>
+</ul>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; justify-content: center">
+<article style="position: relative; width: 100%; max-width: 620px; box-sizing: border-box; background: #FFFFFF; padding: 36px 72px 40px; box-shadow: 0 1px 3px rgba(31,41,51,0.2), 0 12px 32px rgba(31,41,51,0.12); font-family: 'Source Serif 4', Georgia, serif; font-size: 14px; line-height: 1.5; color: #16191D; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-style: italic; border-bottom: 0.5px solid #16191D; padding-bottom: 4px; margin-bottom: 10px"><span>Chapter 2</span><span>Method</span></div>
+<h1 style="margin: 0; font-size: 24px; font-weight: 600">2 Method</h1>
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">2.1 Apparatus</h2>
+<p style="margin: 0; text-align: justify">Each sample rests on a granite stage held at 293 K. We record the drift <i>σ</i> of the probe over <i>t</i> = 40 s and repeat the run five times per sample, following Okabe et al. [12].</p>
+
+<div style="background: #E8EEF9; padding: 10px 12px; outline: 2px solid #2443C2; outline-offset: 3px; border-radius: 1px">
+<div style="font-weight: 600">Calibration</div>
+<div>Zero the probe against the reference flat before <b>every</b><span style="display: inline-block; width: 2px; height: 15px; background: #2443C2; vertical-align: text-bottom"></span> run; a warm stage shifts the baseline by up to 0.3 µm.</div>
+</div>
+<div style="margin: 0 -40px; border-radius: 8px; background: #FFFFFF; border: 1px solid #2443C2; box-shadow: 0 8px 24px rgba(31,41,51,0.22); overflow: hidden; font-family: Inter, system-ui, sans-serif">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 12px; background: #2443C2; color: #FFFFFF; font-size: 11px"><span><b>callout</b> · source of this block</span><span>Esc closes</span></div>
+<pre style="margin: 0; padding: 10px 14px; background: #EEF1FB; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; color: #1F2933"><span style="color: #2443C2">#callout</span>(<span style="color: #8A3B12">kind</span>: <span style="color: #0B6B4F">"note"</span>, <span style="color: #8A3B12">title</span>: <span style="color: #0B6B4F">"Calibration"</span>)[
+  Zero the probe against the reference flat before <b>*every*</b> run; a warm stage shifts the baseline by up to 0.3 µm.
+]</pre>
+</div>
+
+<p style="margin: 0; text-align: justify">The drift follows an exponential relaxation with time constant <i>τ</i>:</p>
+<div style="display: flex; align-items: center"><span style="flex: 1; text-align: center; font-size: 16px"><i>σ</i>(<i>t</i>) = <i>σ</i><sub>0</sub> <i>e</i><sup>−<i>t</i>/<i>τ</i></sup></span><span>(2.1)</span></div>
+<figure style="margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<svg role="img" aria-label="Line chart of probe drift decaying over 40 seconds" viewBox="0 0 360 96" style="width: 320px; max-width: 100%; height: auto">
+<path d="M30 6 V78 H350" fill="none" stroke="#16191D" stroke-width="1"></path>
+<path d="M30 12 C80 56 150 70 350 75" fill="none" stroke="#2443C2" stroke-width="1.6"></path>
+<text x="190" y="93" text-anchor="middle" font-size="9" fill="#16191D" font-family="Source Serif 4, Georgia, serif">t / s</text>
+<text x="18" y="16" text-anchor="middle" font-size="9" fill="#16191D" font-family="Source Serif 4, Georgia, serif">σ</text>
+</svg>
+<figcaption style="font-size: 12.5px">Figure 2.1: Probe drift for sample B over one 40 s run.</figcaption>
+</figure>
+<div style="text-align: center; font-size: 12px; margin-top: 8px">7</div>
+</article>
+</main>
+
+<aside aria-label="Inspector" style="flex: 1 1 280px; max-width: 320px; box-sizing: border-box; background: #F3F5F7; border-left: 1px solid #CBD2D9; padding: 14px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 15px; font-weight: 600">callout</span><span style="color: #52606D">Component</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="color: #52606D">Kind</span>
+<div style="display: flex; padding: 2px; border-radius: 6px; background: #DDE2E6">
+<button aria-pressed="true" style="flex: 1; border: 0; background: #FFFFFF; font-weight: 600; color: #1F2933; padding: 5px 0; border-radius: 4px">note</button>
+<button style="flex: 1; border: 0; background: transparent; color: #3E4C59; padding: 5px 0; border-radius: 4px">warning</button>
+<button style="flex: 1; border: 0; background: transparent; color: #3E4C59; padding: 5px 0; border-radius: 4px">tip</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="p-title" style="color: #52606D">Title</label>
+<input id="p-title" type="text" value="Calibration" style="font: inherit; color: #1F2933; padding: 6px 8px; border: 1px solid #CBD2D9; border-radius: 6px; background: #FFFFFF">
+</div>
+<div style="border-top: 1px solid #CBD2D9; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 600">Position on page 7</span>
+<div style="display: flex; justify-content: space-between"><span style="color: #52606D">From top</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">96.4 mm</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #52606D">Height</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">21.2 mm</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><label for="p-break">Allow page break inside</label><input id="p-break" type="checkbox"></div>
+</div>
+<div style="border-top: 1px solid #CBD2D9; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 600">Page</span>
+<div style="display: flex; justify-content: space-between"><span style="color: #52606D">Paper</span><span>A4, 210 × 297 mm</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #52606D">Margins</span><span>25 mm</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #52606D">Running head</span><span>Chapter, title</span></div>
+</div>
+</aside>
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 6px 14px; background: #F3F5F7; border-top: 1px solid #CBD2D9; color: #3E4C59; font-size: 12px; font-variant-numeric: tabular-nums">
+<span style="color: #0B6B4F; font-weight: 600">Compiled in 38 ms</span>
+<span>2 warnings</span>
+<span style="flex: 1"></span>
+<span>Page 7 of 42</span>
+<span>4,212 words</span>
+<span>en-GB</span>
+<span>Fit width</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="178" height="138" viewBox="16 16 178 138">
+  <rect x="16" y="16" width="178" height="138" fill="#ffffff"/>
+  <line x1="20" y1="20" x2="20" y2="150" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="90" y1="20" x2="90" y2="150" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="140" y1="20" x2="140" y2="150" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="190" y1="20" x2="190" y2="150" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="20" y1="20" x2="190" y2="20" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="20" y1="50" x2="190" y2="50" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="20" y1="75" x2="190" y2="75" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="20" y1="100" x2="190" y2="100" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="20" y1="125" x2="190" y2="125" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="20" y1="150" x2="190" y2="150" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="20" y1="53" x2="190" y2="53" stroke="#1f2329" stroke-width="1.5"/>
+  <line x1="28" y1="35" x2="70" y2="35" stroke="#1f2329" stroke-width="5"/>
+  <line x1="105" y1="35" x2="132" y2="35" stroke="#1f2329" stroke-width="5"/>
+  <line x1="155" y1="35" x2="182" y2="35" stroke="#1f2329" stroke-width="5"/>
+  <line x1="28" y1="62.5" x2="74" y2="62.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="114" y1="62.5" x2="132" y2="62.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="160" y1="62.5" x2="182" y2="62.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="28" y1="87.5" x2="62" y2="87.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="108" y1="87.5" x2="132" y2="87.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="168" y1="87.5" x2="182" y2="87.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="28" y1="112.5" x2="80" y2="112.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="118" y1="112.5" x2="132" y2="112.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="160" y1="112.5" x2="182" y2="112.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="28" y1="137.5" x2="68" y2="137.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="112" y1="137.5" x2="132" y2="137.5" stroke="#8a93a0" stroke-width="5"/>
+  <line x1="164" y1="137.5" x2="182" y2="137.5" stroke="#8a93a0" stroke-width="5"/>
+</svg>

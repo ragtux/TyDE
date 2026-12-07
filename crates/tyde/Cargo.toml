@@ -1,0 +1,12 @@
+[package]
+name = "tyde"
+description = "The TyDE application: the GPUI window, panels and views"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+gpui_platform.workspace = true

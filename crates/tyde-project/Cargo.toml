@@ -1,0 +1,17 @@
+[package]
+name = "tyde-project"
+description = "TyDE projects, free of gpui: detecting, reading and setting up the assisted project structure"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+typst-syntax.workspace = true
+toml = "0.9"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,11 @@
+[package]
+name = "tyde-highlight"
+description = "Typst syntax highlighting for the source editor, free of gpui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+typst-syntax.workspace = true

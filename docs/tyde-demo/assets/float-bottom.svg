@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="297" viewBox="0 0 210 297">
+  <rect x="1" y="1" width="208" height="295" fill="#ffffff" stroke="#1f2329" stroke-width="2"/>
+  <line x1="30" y1="30" x2="180" y2="30" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="39" x2="180" y2="39" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="48" x2="180" y2="48" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="57" x2="180" y2="57" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="66" x2="180" y2="66" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="75" x2="180" y2="75" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="84" x2="180" y2="84" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="93" x2="180" y2="93" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="102" x2="180" y2="102" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="111" x2="180" y2="111" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="120" x2="180" y2="120" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="129" x2="180" y2="129" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="138" x2="180" y2="138" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="147" x2="180" y2="147" stroke="#b8bfc9" stroke-width="3"/>
+  <line x1="30" y1="156" x2="180" y2="156" stroke="#b8bfc9" stroke-width="3"/>
+  <rect x="30" y="175" width="150" height="80" fill="#dfe6f7" stroke="#2a56c6" stroke-width="2"/>
+  <line x1="40" y1="267" x2="170" y2="267" stroke="#2a56c6" stroke-width="2"/>
+  <line x1="96" y1="102" x2="124" y2="102" stroke="#1f2329" stroke-width="5"/>
+</svg>

@@ -1,0 +1,11 @@
+tyde = 1
+
+[project]
+name = "A Short Handbook of Page Design"
+main = "main.typ"
+
+[structure]
+theme = "theme.typ"
+components = "components"
+assets = "assets"
+bibliography = "refs.bib"
